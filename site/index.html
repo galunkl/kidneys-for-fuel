@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>How many kidneys?</title>
-  <meta name="description" content="A map of UK fuel prices, and how many kidneys you need to sell to fill up.">
+  <meta name="description" content="The UK's only organ-based fuel price index. Tap the map to see how many kidneys a tank of fuel will cost you.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="favicon.svg">
-  <meta name="theme-color" content="#7a1f2b">
+  <meta name="theme-color" content="#e2566a">
+  <link rel="preload" href="vendor/fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -15,36 +16,37 @@
   <div id="map" aria-label="Map of UK fuel prices"></div>
 
   <header class="card" id="controls">
-    <h1>How many kidneys?</h1>
-    <p class="sub">What a litre costs near you. Tap anywhere on the map.</p>
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>How many kidneys?</h1>
+        <p class="sub">The UK's only organ-based fuel price index</p>
+      </div>
+    </div>
     <div class="fuels" role="radiogroup" aria-label="Fuel type" id="fuel-picker"></div>
     <ol class="legend" id="legend" aria-label="Legend"></ol>
-    <p class="asof" id="asof">Loading prices…</p>
+    <p class="hint">Tap anywhere to get a quote.</p>
+    <p class="asof" id="asof"><span class="wobble logo small" aria-hidden="true"></span> Counting kidneys…</p>
   </header>
 
-  <aside class="card" id="panel" hidden aria-live="polite">
+  <aside class="receipt" id="panel" hidden aria-live="polite">
     <button class="close" id="panel-close" aria-label="Close">×</button>
     <div id="panel-body"></div>
   </aside>
 
   <footer id="credits">
-    <a href="#" id="about-link">About &amp; data</a>
+    <a href="#" id="about-link">The small print</a>
   </footer>
 
   <dialog id="about">
-    <h2>About</h2>
-    <p>Each hexagon is coloured by the average pump price of the stations inside it, against every filling station in the UK:</p>
-    <ul>
-      <li><b>Cheapest 25%</b>: no kidneys required.</li>
-      <li><b>Next 25%</b>: one kidney.</li>
-      <li><b>Next 25%</b>: both kidneys.</li>
-      <li><b>Dearest 25%</b>: both kidneys and your firstborn.</li>
-    </ul>
-    <p>Area averages leave out motorway services, which set their own prices. Prices unchanged for more than 30 days are left out too, since the station has probably stopped reporting.</p>
-    <p>Prices come from the UK Government's <a href="https://www.gov.uk/guidance/access-fuel-price-data" target="_blank" rel="noopener">Fuel Finder</a> scheme, via <a href="https://fuelpricetoday.co.uk/data" target="_blank" rel="noopener">fuelpricetoday.co.uk</a>. Contains public sector information licensed under the Open Government Licence v3.0. They are refreshed every week.</p>
-    <p>Map: <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</p>
-    <p class="small">No organs were harvested in the making of this map.</p>
-    <form method="dialog"><button>Close</button></form>
+    <h2>The small print</h2>
+    <p>Every UK filling station's latest pump price goes into a big list. We cut it at the quarter marks, cheapest to dearest. Each hexagon, and every quote you tap for, takes the average price of the stations it covers and sees which pile it lands in. Lots of stations charge exactly the same (hello, 152.9p), so the piles are never perfectly equal:</p>
+    <ul class="tiers" id="about-tiers"></ul>
+    <p>The "typical UK price" on a quote is the median: half of stations charge more, half charge less. Hexagons and quotes leave out motorway services (they set their own, ahem, special prices), and so does the national list. Prices nobody has changed for over 30 days are left out too, since that station has probably stopped reporting.</p>
+    <p><b>Where the prices come from:</b> the UK Government's <a href="https://www.gov.uk/guidance/access-fuel-price-data" target="_blank" rel="noopener">Fuel Finder</a> scheme, which makes every forecourt report a price change within 30 minutes. Collected by <a href="https://fuelpricetoday.co.uk/data" target="_blank" rel="noopener">fuelpricetoday.co.uk</a> and refreshed here every week. Contains public sector information licensed under the Open Government Licence v3.0.</p>
+    <p><b>Map:</b> <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Font: Fredoka (SIL Open Font Licence).</p>
+    <p class="disclaimer">This is a joke. Please don't sell your organs. It's illegal in the UK anyway, and you need at least one for the drive home. No firstborns were harmed in the making of this map.</p>
+    <form method="dialog"><button>Fair enough</button></form>
   </dialog>
 
   <script src="vendor/maplibre-gl.js"></script>

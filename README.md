@@ -2,7 +2,7 @@
 
 How many kidneys do I need to sell for fuel nowadays? More importantly, am I selling more than folk in the next town over?
 
-A map of UK pump prices. Each hexagon is coloured by the average price of the filling stations inside it, compared with every station in the UK:
+The UK's only organ-based fuel price index. Each hexagon is coloured by the average price of the filling stations inside it, measured against the quarter marks of every station price in the UK (motorway services left out):
 
 | Where the area falls | What it costs you |
 |---|---|
@@ -11,12 +11,14 @@ A map of UK pump prices. Each hexagon is coloured by the average price of the fi
 | Next 25% | Both kidneys |
 | Dearest 25% | Both kidneys and your firstborn |
 
-Tap anywhere on the map to see the average price of each fuel within 5 km (widening to 10 or 25 km where stations are sparse), its kidney count, and the cheapest station nearby.
+Tap anywhere on the map for a quote: the average price of each fuel within 5 km (widening to 10 or 25 km where stations are sparse, and drawn on the map as a dashed circle), its kidney count, what a 55-litre tank costs, and the cheapest station nearby.
+
+Lots of stations charge exactly the same price, so the four bands are never exactly 25% each. The page's small print shows the real share. Averages are rounded to 0.1p before ranking, so a quote always lands in the band the legend shows for that price.
 
 ## How it works
 
 - `scripts/build-data.mjs` downloads the latest prices and writes `site/data/prices.json`: one row per station, plus national quartiles for each fuel. It has no dependencies and needs Node 20 or later.
-- `site/` is a static page using [MapLibre GL JS](https://maplibre.org) (BSD-3, bundled in `site/vendor/`) on an [OpenFreeMap](https://openfreemap.org) basemap. Neither needs an API key.
+- `site/` is a static page using [MapLibre GL JS](https://maplibre.org) (BSD-3) and the [Fredoka](https://github.com/hafontia-zz/Fredoka) font (SIL OFL), both bundled in `site/vendor/`, on an [OpenFreeMap](https://openfreemap.org) basemap. None of them needs an API key.
 - `.github/workflows/pages.yml` refreshes the prices and publishes `site/` to GitHub Pages. It runs every Monday, on every push to `main`, and whenever you press **Run workflow** on the Actions tab.
 
 If the price sources are unreachable, the workflow publishes the snapshot already committed in `site/data/prices.json`, and the page's "Prices as of" date shows its age.
@@ -44,6 +46,6 @@ Prices come from the UK Government's [Fuel Finder](https://www.gov.uk/guidance/a
 
 Contains public sector information licensed under the Open Government Licence v3.0.
 
-Only each station's latest price is used. Prices unchanged for over 30 days, and anything outside 100p to 300p a litre, are dropped. Area averages leave out motorway services.
+Only each station's latest price is used. Prices unchanged for over 30 days, and anything outside 100p to 300p a litre, are dropped. Motorway services are left out of both the area averages and the national quarter marks.
 
 The official Fuel Finder API is free too, but needs a GOV.UK One Login and OAuth credentials, so it isn't used here.

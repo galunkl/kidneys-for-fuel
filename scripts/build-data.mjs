@@ -1,5 +1,6 @@
 // Builds site/data/prices.json: the latest price of each fuel at every UK
-// filling station, plus the national quartiles the kidney ranking uses.
+// filling station, plus the national quartiles the kidney ranking uses
+// (computed over every station except motorway services).
 //
 //   node scripts/build-data.mjs
 //
@@ -161,7 +162,9 @@ for (const s of stationRows) {
     s.motorway === "1" ? 1 : 0,
     ...FUELS.map((f) => p[f] ?? null),
   ]);
-  for (const f of FUELS) if (p[f] != null) byFuel[f].push(p[f]);
+  // National figures leave out motorway services, which set their own
+  // prices, so they compare like with like against the area averages.
+  if (s.motorway !== "1") for (const f of FUELS) if (p[f] != null) byFuel[f].push(p[f]);
 }
 
 const fuels = {};

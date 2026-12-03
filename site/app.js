@@ -479,7 +479,7 @@ function addLayers() {
     filter: ["==", ["get", "sm"], 0],
     paint: {
       "circle-color": colour,
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 5, 14, 9],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 7, 14, 12],
       "circle-stroke-color": "#2b1d1f",
       "circle-stroke-width": 1.5,
     },
@@ -535,24 +535,10 @@ map.on("click", (e) => {
   if (!data) return;
   if (popup) popup.remove();
   const layers = ["station-dots", "supermarket-icons"].filter((l) => map.getLayer(l));
-  const hit = nearestStation(e.point, layers);
-  if (hit) showStationPopup(hit);
+  const hit = map.queryRenderedFeatures(e.point, { layers })[0];
+  if (hit) showStationPopup(data.stations[hit.properties.i]);
   showArea(e.lngLat);
 });
-// Small dots are hard to hit with a finger, so search a box around the tap
-// (bigger on touch screens) and take the station closest to its centre.
-const TAP_SLOP = matchMedia("(pointer: coarse)").matches ? 18 : 6;
-function nearestStation(pt, layers) {
-  const box = [[pt.x - TAP_SLOP, pt.y - TAP_SLOP], [pt.x + TAP_SLOP, pt.y + TAP_SLOP]];
-  let best = null, bestD = Infinity;
-  for (const f of map.queryRenderedFeatures(box, { layers })) {
-    const s = data.stations[f.properties.i];
-    const p = map.project([s[LON], s[LAT]]);
-    const d = (p.x - pt.x) ** 2 + (p.y - pt.y) ** 2;
-    if (d < bestD) { bestD = d; best = s; }
-  }
-  return best;
-}
 for (const l of ["station-dots", "supermarket-icons"]) {
   map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
   map.on("mouseleave", l, () => (map.getCanvas().style.cursor = ""));

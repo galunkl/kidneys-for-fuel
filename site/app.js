@@ -26,7 +26,7 @@ const FUEL_LABELS = {
   HVO: "HVO",
 };
 // Station columns before the prices (see scripts/build-data.mjs).
-const LAT = 0, LON = 1, NAME = 2, BRAND = 3, TOWN = 4, POSTCODE = 5, MOTORWAY = 6, PRICES = 7;
+const LAT = 0, LON = 1, NAME = 2, BRAND = 3, TOWN = 4, POSTCODE = 5, MOTORWAY = 6, SUPERMARKET = 7, RFDR = 8, PRICES = 9;
 
 function kidneySvg(happy) {
   const mouth = happy ? "M25 26.5q3 3 6 0" : "M25 28.5q3-2.6 6 0";
@@ -46,6 +46,7 @@ let fuel = "E10";
 let lastPoint = null;
 let binZoom = null;
 let popup = null;
+let showSupermarkets = false;
 
 const $ = (id) => document.getElementById(id);
 const round1 = (p) => Math.round(p * 10) / 10;
@@ -148,7 +149,7 @@ function stationsGeoJSON() {
     features: data.stations.map((s, i) => ({
       type: "Feature",
       geometry: { type: "Point", coordinates: [s[LON], s[LAT]] },
-      properties: { i, tier: s[fi] == null ? -1 : tierOf(s[fi]) },
+      properties: { i, sm: s[SUPERMARKET], tier: s[fi] == null ? -1 : tierOf(s[fi]) },
     })),
   };
 }
@@ -249,6 +250,7 @@ function showArea(lngLat) {
   const diffText = diff === 0 ? `bang on the typical UK price`
     : `${Math.abs(diff).toFixed(1)}p ${diff > 0 ? "above" : "below"} the typical UK price of ${fmtP(ukMid)}`;
   const town = title(hits[0][1][TOWN] || "here");
+  const why = whyLines(head.f, head.fi, hits, km, within5);
   const tank = (round1(head.avg) * TANK_LITRES) / 100;
   const savings = cheapest ? ((round1(head.avg) - cheapest[2]) * TANK_LITRES) / 100 : 0;
 
@@ -281,9 +283,87 @@ function showArea(lngLat) {
     <div class="total"><span>${TANK_LITRES} litres of ${FUEL_LABELS[head.f].toLowerCase()}</span><span class="amount">${fmtGBP(tank)}</span></div>
     <p class="total-note">A typical family car's tank, at the local average.</p>
     ${cheapest ? `<div class="tip">💡 Cheapest nearby: <b>${fmtP(cheapest[2])}</b> at ${escapeHtml(title(cheapest[1][NAME]))}, ${escapeHtml(cheapest[1][POSTCODE])} (${cheapest[0].toFixed(1)} km away)${savings >= 0.01 ? `. That saves <b>${fmtGBP(savings)}</b> a tank.` : "."}</div>` : ""}
+    <hr class="rule">
+    <div class="why">
+      <div class="r-head">WHY SO ${head.tier <= 1 ? "CHEAP" : "PRICEY"}?</div>
+      <ul>${why.map(([icon, text]) => `<li><span class="why-icon" aria-hidden="true">${icon}</span><span>${text}</span></li>`).join("")}</ul>
+      <p class="why-note">UK figures are medians for ${FUEL_LABELS[head.f].toLowerCase()}, motorway services left out. They show what tends to go with higher or lower prices, not what set any one price.</p>
+    </div>
     <p class="footer">Motorway services not included (they'd want a lung too).<br>
       Prices as of ${longDate(data.dataDate)}. No refunds. Organs are non-returnable.</p>
     <div class="barcode" aria-hidden="true"></div>`;
+}
+
+// ---------- "Why so pricey?" ----------
+// Plain facts about the tapped area, each set against a UK-wide pattern
+// worked out in scripts/build-data.mjs. They describe what tends to go with
+// higher or lower prices; they don't claim to know what set any one price.
+const isNI = (s) => /^BT\d/i.test(s[POSTCODE].trim());
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const avgOf = (list, fi) => list.reduce((a, s) => a + s[fi], 0) / list.length;
+
+function whyLines(f, fi, hits, km, within5) {
+  const W = data.fuels[f].why;
+  const sell = hits.map(([, s]) => s).filter((s) => s[fi] != null);
+  const lines = [];
+
+  // Supermarkets
+  const sm = sell.filter((s) => s[SUPERMARKET]);
+  const other = sell.filter((s) => !s[SUPERMARKET]);
+  const ukSm = `Across the UK, supermarket forecourts charge a median ${fmtP(W.supermarket.median)}, against ${fmtP(W.notSupermarket.median)} elsewhere.`;
+  if (sm.length && other.length) {
+    lines.push(["🛒", `${plural(sm.length, "supermarket forecourt")} here, averaging <b>${fmtP(avgOf(sm, fi))}</b> against <b>${fmtP(avgOf(other, fi))}</b> at the other ${plural(other.length, "station")}. ${ukSm}`]);
+  } else if (sm.length) {
+    lines.push(["🛒", `Every station here is a supermarket forecourt. ${ukSm}`]);
+  } else {
+    lines.push(["🛒", `No supermarket forecourts within ${km} km. Across the UK, stations with no supermarket within 5 km charge a median ${fmtP(W.noSupermarketNearby.median)}, against ${fmtP(W.supermarketNearby.median)} for those with one nearby.`]);
+  }
+
+  // Competition. The UK figures count each station's rivals within 5 km.
+  const bands = W.density;
+  const band = bands.find((d) => within5 >= d.lo && (d.hi == null || within5 <= d.hi)) || bands[0];
+  const rivals = (d) => (d.hi == null ? `${d.lo - 1}+ rivals` : `${d.lo - 1}–${d.hi - 1} rivals`);
+  const other1 = band === bands[0] ? bands[bands.length - 1] : bands[0];
+  const mood = within5 <= 2 ? "Not much competition" : within5 <= 5 ? "Some competition" : within5 <= 20 ? "Plenty of competition" : "Fierce competition";
+  lines.push(["⛽", `${mood}: ${within5 === 0 ? "no stations" : plural(within5, "station")} within 5 km of here. Across the UK, stations with ${rivals(band)} within 5 km charge a median ${fmtP(band.median)}; those with ${rivals(other1)}, ${fmtP(other1.median)}.`]);
+
+  // Brands
+  const brands = new Map();
+  for (const s of sell) {
+    const b = brandName(s[BRAND]);
+    if (!brands.has(b)) brands.set(b, []);
+    brands.get(b).push(s);
+  }
+  if (brands.size >= 2) {
+    const ranked = [...brands].map(([b, list]) => [b, avgOf(list, fi)]).sort((a, b) => a[1] - b[1]);
+    const [lo, hi] = [ranked[0], ranked[ranked.length - 1]];
+    if (round1(hi[1] - lo[1]) >= 0.1) {
+      lines.push(["🏷️", `Brands set their own prices. Here, the cheapest is ${escapeHtml(lo[0])} at <b>${fmtP(lo[1])}</b> and the dearest ${escapeHtml(hi[0])} at <b>${fmtP(hi[1])}</b>: a ${(round1(hi[1]) - round1(lo[1])).toFixed(1)}p gap.`]);
+    } else {
+      lines.push(["🏷️", `All ${brands.size} brands here charge the same, to the tenth of a penny. Funny, that.`]);
+    }
+  } else if (sell.length >= 2) {
+    lines.push(["🏷️", `All ${sell.length} stations here are ${escapeHtml([...brands.keys()][0])}, so no rival brand nearby to undercut them.`]);
+  }
+
+  // Northern Ireland
+  if (isNI(hits[0][1]) && W.northernIreland.median != null) {
+    lines.push(["🍀", `Northern Ireland is a fuel market of its own. Its median ${FUEL_LABELS[f].toLowerCase()} price is ${fmtP(W.northernIreland.median)}, against ${fmtP(W.greatBritain.median)} in Great Britain.`]);
+  }
+
+  // Rural Fuel Duty Relief
+  const rf = sell.filter((s) => s[RFDR]);
+  if (rf.length && W.rfdr.median != null) {
+    lines.push(["🏝️", `${rf.length === sell.length ? "All these stations are" : `${plural(rf.length, "station")} here ${rf.length === 1 ? "is" : "are"}`} in the <a href="https://www.gov.uk/guidance/rural-duty-relief-scheme-notice-2001" target="_blank" rel="noopener">Rural Fuel Duty Relief</a> scheme: retailers claim back 5p a litre of duty to help with the cost of remote supply. Even so, stations in the scheme charge a median ${fmtP(W.rfdr.median)}, against ${fmtP(W.notRfdr.median)} elsewhere.`]);
+  }
+  return lines;
+}
+
+// Brands arrive in capitals. Short ones (BP, JET, MFG) are initials.
+const BRAND_NAMES = { SAINSBURYS: "Sainsbury's", "EG ON THE MOVE": "EG On The Move", "CO-OPERATIVE": "Co-op" };
+function brandName(b) {
+  if (!b) return "Independent";
+  return BRAND_NAMES[b] || (b.length <= 3 ? b : title(b));
 }
 
 function title(s) {
@@ -390,8 +470,13 @@ function addLayers() {
     id: "pick-line", type: "line", source: "pick",
     paint: { "line-color": "#2b1d1f", "line-width": 2.5, "line-dasharray": [2, 1.5] },
   });
+  TIER_COLOURS.concat("#bbbbbb").forEach((c, t) => {
+    const name = `sm${t === 4 ? -1 : t}`;
+    if (!map.hasImage(name)) map.addImage(name, supermarketIcon(c), { pixelRatio: 2 });
+  });
   map.addLayer({
     id: "station-dots", type: "circle", source: "stations", minzoom: 10,
+    filter: ["==", ["get", "sm"], 0],
     paint: {
       "circle-color": colour,
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 4, 14, 8],
@@ -399,8 +484,48 @@ function addLayers() {
       "circle-stroke-width": 1.5,
     },
   });
+  map.addLayer({
+    id: "supermarket-icons", type: "symbol", source: "stations", minzoom: showSupermarkets ? 5 : 10,
+    filter: ["==", ["get", "sm"], 1],
+    layout: {
+      "icon-image": ["concat", "sm", ["to-string", ["get", "tier"]]],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 9, 0.75, 14, 1.15],
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+      "symbol-sort-key": ["get", "tier"],
+    },
+  });
   refreshLayers(true);
   if (lastPoint) showArea(lastPoint);
+}
+
+// A rounded square with a white trolley, filled with the tier colour.
+function supermarketIcon(fill) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 48;
+  const g = c.getContext("2d");
+  g.fillStyle = fill;
+  g.strokeStyle = "#2b1d1f";
+  g.lineWidth = 3.5;
+  g.beginPath();
+  if (g.roundRect) g.roundRect(3, 3, 42, 42, 10); else g.rect(3, 3, 42, 42);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = "#ffffff";
+  g.lineWidth = 3.5;
+  g.lineJoin = g.lineCap = "round";
+  g.beginPath();
+  g.moveTo(10, 13); g.lineTo(15, 13); g.lineTo(19, 29); g.lineTo(34, 29); g.lineTo(38, 18); g.lineTo(16.5, 18);
+  g.stroke();
+  g.fillStyle = "#ffffff";
+  for (const x of [21, 32]) { g.beginPath(); g.arc(x, 35, 3, 0, 2 * Math.PI); g.fill(); }
+  return g.getImageData(0, 0, 48, 48);
+}
+
+function setShowSupermarkets(on) {
+  showSupermarkets = on;
+  $("sm-toggle").setAttribute("aria-pressed", String(on));
+  if (map.getLayer("supermarket-icons")) map.setLayerZoomRange("supermarket-icons", on ? 5 : 10, 24);
 }
 
 map.on("load", () => data && addLayers());
@@ -409,13 +534,15 @@ map.on("zoomend", () => refreshLayers(false));
 map.on("click", (e) => {
   if (!data) return;
   if (popup) popup.remove();
-  const layers = map.getLayer("station-dots") ? ["station-dots"] : [];
+  const layers = ["station-dots", "supermarket-icons"].filter((l) => map.getLayer(l));
   const hit = map.queryRenderedFeatures(e.point, { layers })[0];
   if (hit) showStationPopup(data.stations[hit.properties.i]);
   showArea(e.lngLat);
 });
-map.on("mouseenter", "station-dots", () => (map.getCanvas().style.cursor = "pointer"));
-map.on("mouseleave", "station-dots", () => (map.getCanvas().style.cursor = ""));
+for (const l of ["station-dots", "supermarket-icons"]) {
+  map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
+  map.on("mouseleave", l, () => (map.getCanvas().style.cursor = ""));
+}
 
 function showStationPopup(s) {
   const lines = data.fuelOrder
@@ -426,10 +553,11 @@ function showStationPopup(s) {
   popup = new maplibregl.Popup({ closeButton: false, maxWidth: "270px", offset: 10 })
     .setLngLat([s[LON], s[LAT]])
     .setHTML(`<div class="pop-title">${escapeHtml(title(s[NAME]))}</div>
-      <div class="pop-sub">${escapeHtml(s[POSTCODE])}${s[MOTORWAY] ? " · motorway services, not in the averages" : ""}</div>${lines}`)
+      <div class="pop-sub">${escapeHtml(s[POSTCODE])}${s[MOTORWAY] ? " · motorway services, not in the averages" : ""}${s[SUPERMARKET] ? " · 🛒 supermarket" : ""}${s[RFDR] ? " · 🏝️ Rural Fuel Duty Relief area" : ""}</div>${lines}`)
     .addTo(map);
 }
 
+$("sm-toggle").onclick = () => setShowSupermarkets(!showSupermarkets);
 $("panel-close").onclick = () => { $("panel").hidden = true; setPickArea(null); };
 $("about-link").onclick = (e) => { e.preventDefault(); $("about").showModal(); };
 

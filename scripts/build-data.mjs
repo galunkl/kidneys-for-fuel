@@ -147,29 +147,90 @@ for (const r of latest.values()) {
   prices.get(r.node_id)[r.fuel] = ppl;
 }
 
-// Compact rows: [lat, lon, name, brand, town, postcode, motorway, prices...]
-// with prices in FUELS order, null where a station does not sell that fuel.
+// Rural Fuel Duty Relief: retailers in these places can claim back 5p a
+// litre of duty on unleaded and diesel. HMRC defines the islands by
+// geography, so they are matched here by postcode district, which is close
+// but not exact. Sources: HMRC Excise Notice 2001 and Revenue and Customs
+// Brief 3 (2015), which added the mainland districts and the town of Hawes.
+const RFDR_AREAS = ["HS", "ZE"]; // Outer Hebrides, Shetland
+const RFDR_DISTRICTS = new Set([
+  "KW15", "KW16", "KW17", // Orkney
+  "IV41", "IV42", "IV43", "IV44", "IV45", "IV46", "IV47", "IV48", "IV49", "IV51", "IV55", "IV56", // Skye
+  "PA41", "PA42", "PA43", "PA44", "PA45", "PA46", "PA47", "PA48", "PA49", "PA60", // Gigha, Islay, Jura
+  "PA61", "PA62", "PA63", "PA64", "PA65", "PA66", "PA67", "PA68", "PA69", "PA70", "PA71", "PA72", "PA73",
+  "PA74", "PA75", "PA76", "PA77", "PA78", // Colonsay, Mull, Iona, Tiree, Coll
+  "PH42", "PH43", "PH44", // Small Isles
+  "KA27", "KA28", "PA20", // Arran, Cumbrae, Bute
+  "TR21", "TR22", "TR23", "TR24", "TR25", // Isles of Scilly
+  "EX35", "LA17", "NE48", "IV14", "IV21", "IV22", "IV26", "IV27", "IV54", "KW12",
+  "PA38", "PA80", "PH19", "PH23", "PH36", "PH41", // mainland, added 2015
+]);
+const district = (postcode) => postcode.trim().toUpperCase().split(/\s+/)[0];
+const isRfdr = (s) => {
+  const d = district(s.postcode);
+  return RFDR_AREAS.includes(d.replace(/\d.*$/, "")) || RFDR_DISTRICTS.has(d) || s.town.trim().toLowerCase() === "hawes";
+};
+const isNI = (s) => /^BT\d/i.test(s.postcode.trim());
+
+// Compact rows: [lat, lon, name, brand, town, postcode, motorway, supermarket,
+// rfdr, prices...] with prices in FUELS order, null where not sold.
 const stations = [];
-const byFuel = Object.fromEntries(FUELS.map((f) => [f, []]));
+const ordinary = []; // non-motorway stations, for the national figures
 for (const s of stationRows) {
   const p = prices.get(s.node_id);
   const lat = Number(s.latitude), lon = Number(s.longitude);
   if (!p || s.temporarily_closed === "1") continue;
   // UK bounding box: anything outside is a bad coordinate.
   if (!(lat > 49.8 && lat < 61 && lon > -8.7 && lon < 2)) continue;
+  const sm = s.supermarket === "1", rfdr = isRfdr(s);
   stations.push([
     +lat.toFixed(5), +lon.toFixed(5), s.name, s.brand, s.town, s.postcode,
-    s.motorway === "1" ? 1 : 0,
+    s.motorway === "1" ? 1 : 0, sm ? 1 : 0, rfdr ? 1 : 0,
     ...FUELS.map((f) => p[f] ?? null),
   ]);
   // National figures leave out motorway services, which set their own
   // prices, so they compare like with like against the area averages.
-  if (s.motorway !== "1") for (const f of FUELS) if (p[f] != null) byFuel[f].push(p[f]);
+  if (s.motorway !== "1") ordinary.push({ lat, lon, p, sm, rfdr, ni: isNI(s) });
 }
+
+// Competition: how many ordinary stations are within 5 km of each one
+// (counting itself), and whether any of them is a supermarket.
+function km(a, b) {
+  const t = Math.PI / 180;
+  const x = Math.sin(((b.lat - a.lat) * t) / 2) ** 2 +
+    Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(((b.lon - a.lon) * t) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(x));
+}
+const grid = new Map();
+const cell = (lat, lon) => `${Math.floor(lat * 10)},${Math.floor(lon * 10)}`;
+for (const s of ordinary) {
+  const k = cell(s.lat, s.lon);
+  if (!grid.has(k)) grid.set(k, []);
+  grid.get(k).push(s);
+}
+for (const s of ordinary) {
+  s.within5 = 0;
+  s.smWithin5 = false;
+  const y = Math.floor(s.lat * 10), x = Math.floor(s.lon * 10);
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
+    for (const o of grid.get(`${y + dy},${x + dx}`) || []) {
+      if (km(s, o) > 5) continue;
+      s.within5++;
+      if (o.sm) s.smWithin5 = true;
+    }
+  }
+}
+
+const median = (v) => (v.length ? quartiles(v)[1] : null);
+const group = (f, test) => {
+  const v = ordinary.filter((s) => s.p[f] != null && test(s)).map((s) => s.p[f]);
+  return { median: median(v), n: v.length };
+};
+const DENSITY_BANDS = [[1, 2], [3, 5], [6, 10], [11, 20], [21, Infinity]];
 
 const fuels = {};
 for (const f of FUELS) {
-  const v = byFuel[f];
+  const v = ordinary.filter((s) => s.p[f] != null).map((s) => s.p[f]);
   if (v.length < 20) continue;
   fuels[f] = {
     stations: v.length,
@@ -177,6 +238,20 @@ for (const f of FUELS) {
     min: Math.min(...v),
     max: Math.max(...v),
     quartiles: quartiles(v),
+    // Patterns behind the "Why so pricey?" lines. Medians, pence per litre.
+    why: {
+      supermarket: group(f, (s) => s.sm),
+      notSupermarket: group(f, (s) => !s.sm),
+      noSupermarketNearby: group(f, (s) => !s.sm && !s.smWithin5),
+      supermarketNearby: group(f, (s) => !s.sm && s.smWithin5),
+      density: DENSITY_BANDS.map(([lo, hi]) => ({
+        lo, hi: hi === Infinity ? null : hi, ...group(f, (s) => s.within5 >= lo && s.within5 <= hi),
+      })),
+      northernIreland: group(f, (s) => s.ni),
+      greatBritain: group(f, (s) => !s.ni),
+      rfdr: group(f, (s) => s.rfdr),
+      notRfdr: group(f, (s) => !s.rfdr),
+    },
   };
 }
 
@@ -197,3 +272,8 @@ await mkdir(new URL("../site/data/", import.meta.url).pathname, { recursive: tru
 await writeFile(OUT, JSON.stringify(out));
 console.log(`wrote ${stations.length} stations, prices as of ${dataDate}`);
 for (const [f, s] of Object.entries(fuels)) console.log(`  ${f}: ${s.stations} stations, avg ${s.avg}p, quartiles ${s.quartiles.join(" / ")}`);
+const w = fuels.E10.why;
+console.log(`  E10 medians: supermarket ${w.supermarket.median} vs ${w.notSupermarket.median}; ` +
+  `no supermarket nearby ${w.noSupermarketNearby.median} vs ${w.supermarketNearby.median}; ` +
+  `NI ${w.northernIreland.median} vs GB ${w.greatBritain.median}; RFDR ${w.rfdr.median} (n=${w.rfdr.n}) vs ${w.notRfdr.median}`);
+console.log(`  E10 by stations within 5 km: ${w.density.map((d) => `${d.lo}-${d.hi ?? "+"}: ${d.median} (n=${d.n})`).join(", ")}`);

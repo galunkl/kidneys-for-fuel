@@ -13,6 +13,16 @@ The UK's only organ-based fuel price index. Each hexagon is coloured by the aver
 
 Tap anywhere on the map for a quote: the average price of each fuel within 5 km (widening to 10, then 25 km when fewer than 3 stations are found, which the quote says; the area is drawn on the map as a dashed circle), its kidney count, what a 55-litre tank costs, and the cheapest station nearby.
 
+Each quote also has a **Why so pricey?** (or **Why so cheap?**) section. It sets facts about the area against UK-wide patterns worked out from the same week's prices:
+
+- **Supermarkets:** how many forecourts in the area are supermarkets, and what they charge against the rest. Supermarket forecourts can also be shown on the map.
+- **Competition:** how many stations are within 5 km, and what stations with that many rivals typically charge.
+- **Brands:** the cheapest and dearest brand in the area.
+- **Northern Ireland:** a separate fuel market, usually much cheaper than Great Britain.
+- **Rural Fuel Duty Relief:** islands and remote areas where retailers claim back 5p a litre. Stations are matched to the scheme by postcode district (see `scripts/build-data.mjs`), which is close to HMRC's areas but not exact.
+
+These describe what goes with higher or lower prices, not what caused any one price. Distance from a refinery was checked too, but in Great Britain it explains almost none of the variation, so it isn't shown.
+
 Lots of stations charge exactly the same price, so the four bands are never exactly 25% each. The page's small print shows the real share. Averages are rounded to 0.1p before ranking, so a quote always lands in the band the legend shows for that price.
 
 ## How it works

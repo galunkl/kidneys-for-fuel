@@ -130,6 +130,10 @@ h1 {
 }
 .receipt h2 { font-family: var(--fun); font-weight: 600; font-size: 1.35rem; margin: 2px 0 0; text-align: center; }
 .where { margin: 2px 0 0; color: var(--muted); font-size: 0.82rem; text-align: center; }
+.widened {
+  margin: 8px 0 0; padding: 7px 10px; font-size: 0.8rem; text-align: center;
+  background: #fff4d6; border: 2px dashed #e0a800; border-radius: 10px;
+}
 .rule { border: 0; border-top: 2px dashed #cfc4c0; margin: 12px 0; }
 
 .verdict { text-align: center; padding: 2px 0; }

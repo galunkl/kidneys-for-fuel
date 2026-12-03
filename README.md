@@ -11,7 +11,7 @@ The UK's only organ-based fuel price index. Each hexagon is coloured by the aver
 | Next 25% | Both kidneys |
 | Dearest 25% | Both kidneys and your firstborn |
 
-Tap anywhere on the map for a quote: the average price of each fuel within 5 km (widening to 10 or 25 km where stations are sparse, and drawn on the map as a dashed circle), its kidney count, what a 55-litre tank costs, and the cheapest station nearby.
+Tap anywhere on the map for a quote: the average price of each fuel within 5 km (widening to 10, then 25 km when fewer than 3 stations are found, which the quote says; the area is drawn on the map as a dashed circle), its kidney count, what a 55-litre tank costs, and the cheapest station nearby.
 
 Lots of stations charge exactly the same price, so the four bands are never exactly 25% each. The page's small print shows the real share. Averages are rounded to 0.1p before ranking, so a quote always lands in the band the legend shows for that price.
 

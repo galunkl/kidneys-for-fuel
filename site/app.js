@@ -162,16 +162,19 @@ function haversineKm(lat1, lon1, lat2, lon2) {
 }
 
 // Ordinary (non-motorway) stations within 5 km, widening to 10 or 25 km
-// when fewer than three are found.
+// when fewer than MIN_STATIONS are found, so one forecourt's price can't
+// decide a whole area's verdict.
+const MIN_STATIONS = 3;
 function nearby(lat, lon) {
   const withDist = [];
   for (const s of data.stations) {
     if (s[MOTORWAY] || Math.abs(s[LAT] - lat) > 0.3 || Math.abs(s[LON] - lon) > 0.5) continue;
     withDist.push([haversineKm(lat, lon, s[LAT], s[LON]), s]);
   }
+  const within5 = withDist.filter(([d]) => d <= 5).length;
   for (const km of [5, 10, 25]) {
     const hits = withDist.filter(([d]) => d <= km);
-    if (hits.length >= 3 || km === 25) return { km, hits: hits.sort((a, b) => a[0] - b[0]) };
+    if (hits.length >= MIN_STATIONS || km === 25) return { km, within5, hits: hits.sort((a, b) => a[0] - b[0]) };
   }
 }
 
@@ -195,7 +198,14 @@ function setPickArea(lngLat, km) {
 function showArea(lngLat) {
   lastPoint = lngLat;
   const { lat, lng } = lngLat;
-  const { km, hits } = nearby(lat, lng);
+  const { km, within5, hits } = nearby(lat, lng);
+  const few = (n) => (n === 0 ? "No stations" : `Only ${n} station${n > 1 ? "s" : ""}`);
+  const widened = km === 5 ? ""
+    : hits.length >= MIN_STATIONS
+      ? `<p class="widened">🔍 ${few(within5)} within 5 km, so we cast the net out to ${km} km. ` +
+        `A fair quote needs at least ${MIN_STATIONS} stations.</p>`
+      : `<p class="widened">🔍 ${few(within5)} within 5 km, and still ${few(hits.length).toLowerCase()} within ${km} km, ` +
+        `the furthest we look. Take this quote with a pinch of salt.</p>`;
   setPickArea(lngLat, km);
   const body = $("panel-body");
   $("panel").hidden = false;
@@ -208,7 +218,7 @@ function showArea(lngLat) {
     body.innerHTML = `
       <div class="r-head">ORGAN EXCHANGE</div>
       <h2>Nowhere to fill up</h2>
-      <p class="where">No filling stations within ${km} km of here.</p>
+      <p class="where">No filling stations within ${km} km of here, even after looking further afield.</p>
       <hr class="rule">
       <div class="verdict">${figure(0)}
         <p class="quip">Your kidneys are perfectly safe. Your legs, less so.</p></div>`;
@@ -246,6 +256,7 @@ function showArea(lngLat) {
     <div class="r-head">ORGAN EXCHANGE · QUOTE</div>
     <h2>Near ${escapeHtml(town)}</h2>
     <p class="where">${hits.length} station${hits.length > 1 ? "s" : ""} within ${km} km (the dashed circle)</p>
+    ${widened}
     <hr class="rule">
     ${selected ? "" : `<p class="swap">Nobody sells ${FUEL_LABELS[fuel].toLowerCase()} round here, so here's ${FUEL_LABELS[head.f].toLowerCase()}.</p>`}
     <div class="verdict">

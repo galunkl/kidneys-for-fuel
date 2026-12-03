@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How many kidneys?</title>
+  <meta name="description" content="A map of UK fuel prices, and how many kidneys you need to sell to fill up.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="favicon.svg">
+  <meta name="theme-color" content="#7a1f2b">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map" aria-label="Map of UK fuel prices"></div>
+
+  <header class="card" id="controls">
+    <h1>How many kidneys?</h1>
+    <p class="sub">What a litre costs near you. Tap anywhere on the map.</p>
+    <div class="fuels" role="radiogroup" aria-label="Fuel type" id="fuel-picker"></div>
+    <ol class="legend" id="legend" aria-label="Legend"></ol>
+    <p class="asof" id="asof">Loading prices…</p>
+  </header>
+
+  <aside class="card" id="panel" hidden aria-live="polite">
+    <button class="close" id="panel-close" aria-label="Close">×</button>
+    <div id="panel-body"></div>
+  </aside>
+
+  <footer id="credits">
+    <a href="#" id="about-link">About &amp; data</a>
+  </footer>
+
+  <dialog id="about">
+    <h2>About</h2>
+    <p>Each hexagon is coloured by the average pump price of the stations inside it, against every filling station in the UK:</p>
+    <ul>
+      <li><b>Cheapest 25%</b>: no kidneys required.</li>
+      <li><b>Next 25%</b>: one kidney.</li>
+      <li><b>Next 25%</b>: both kidneys.</li>
+      <li><b>Dearest 25%</b>: both kidneys and your firstborn.</li>
+    </ul>
+    <p>Area averages leave out motorway services, which set their own prices. Prices unchanged for more than 30 days are left out too, since the station has probably stopped reporting.</p>
+    <p>Prices come from the UK Government's <a href="https://www.gov.uk/guidance/access-fuel-price-data" target="_blank" rel="noopener">Fuel Finder</a> scheme, via <a href="https://fuelpricetoday.co.uk/data" target="_blank" rel="noopener">fuelpricetoday.co.uk</a>. Contains public sector information licensed under the Open Government Licence v3.0. They are refreshed every week.</p>
+    <p>Map: <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</p>
+    <p class="small">No organs were harvested in the making of this map.</p>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+
+  <script src="vendor/maplibre-gl.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

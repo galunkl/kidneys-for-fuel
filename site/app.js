@@ -479,7 +479,7 @@ function addLayers() {
     filter: ["==", ["get", "sm"], 0],
     paint: {
       "circle-color": colour,
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 4, 14, 8],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 7, 14, 12],
       "circle-stroke-color": "#2b1d1f",
       "circle-stroke-width": 1.5,
     },

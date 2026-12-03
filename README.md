@@ -29,9 +29,9 @@ Lots of stations charge exactly the same price, so the four bands are never exac
 
 - `scripts/build-data.mjs` downloads the latest prices and writes `site/data/prices.json`: one row per station, plus national quartiles for each fuel. It has no dependencies and needs Node 20 or later.
 - `site/` is a static page using [MapLibre GL JS](https://maplibre.org) (BSD-3) and the [Fredoka](https://github.com/hafontia-zz/Fredoka) font (SIL OFL), both bundled in `site/vendor/`, on an [OpenFreeMap](https://openfreemap.org) basemap. None of them needs an API key.
-- `.github/workflows/pages.yml` refreshes the prices and publishes `site/` to GitHub Pages. It runs every Monday, on every push to `main`, and whenever you press **Run workflow** on the Actions tab.
+- `.github/workflows/pages.yml` refreshes the prices and publishes `site/` to GitHub Pages. It runs every day at 05:23 UTC, on every push to `main`, and whenever you press **Run workflow** on the Actions tab.
 
-If the price sources are unreachable, the workflow publishes the snapshot already committed in `site/data/prices.json`, and the page's "Prices as of" date shows its age.
+If the price sources are unreachable, the workflow publishes the snapshot already committed in `site/data/prices.json`, and the page's "Prices as of" date shows its age. The run is then marked as failed, as it is when the prices it got are more than 2 days old, so GitHub emails you (see **Settings → Notifications → Actions** on GitHub).
 
 ## Setting up GitHub Pages (once)
 

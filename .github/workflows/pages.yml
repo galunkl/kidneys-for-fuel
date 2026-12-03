@@ -2,7 +2,7 @@ name: Refresh prices and publish
 
 on:
   schedule:
-    - cron: "23 5 * * 1"   # every Monday, 05:23 UTC
+    - cron: "23 5 * * *"   # every day, 05:23 UTC
   workflow_dispatch:        # "Run workflow" button on the Actions tab
   push:
     branches: [main]
@@ -19,6 +19,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      problem: ${{ steps.check.outputs.problem }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,9 +35,26 @@ jobs:
         continue-on-error: true
         run: node scripts/build-data.mjs
 
-      - name: Warn when using the old snapshot
-        if: steps.fetch.outcome == 'failure'
-        run: echo "::warning::Couldn't fetch new prices; publishing the committed snapshot instead."
+      - name: Check the prices are fresh
+        id: check
+        # fuelpricetoday.co.uk refreshes every 3 hours, so prices more than
+        # 2 days old mean something has gone wrong: every source failed (the
+        # committed snapshot is published), or only the GitHub mirror worked
+        # (it holds closed months only). The site is still published; the
+        # "Report a problem" job below then fails the run, so GitHub emails you.
+        env:
+          FETCH: ${{ steps.fetch.outcome }}
+        run: |
+          problem=$(node -e '
+            const d = require("./site/data/prices.json");
+            const days = (Date.now() - Date.parse(d.dataDate)) / 864e5;
+            const msgs = [];
+            if (process.env.FETCH !== "success") msgs.push("could not fetch new prices, so the old snapshot was published");
+            if (!(days <= 2)) msgs.push(`prices are ${days.toFixed(1)} days old (as of ${d.dataDate}, from ${d.source})`);
+            console.log(msgs.join("; "));
+          ')
+          echo "problem=$problem" >> "$GITHUB_OUTPUT"
+          if [ -n "$problem" ]; then echo "::warning::$problem"; fi
 
       - uses: actions/configure-pages@v5
 
@@ -52,3 +71,17 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Runs after the site is published, so a failing price source never takes
+  # the site down, but still marks the run as failed and triggers GitHub's
+  # "workflow run failed" email.
+  report:
+    needs: [build, deploy]
+    if: needs.build.outputs.problem != ''
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          PROBLEM: ${{ needs.build.outputs.problem }}
+        run: |
+          echo "::error::Fuel prices are not up to date: $PROBLEM"
+          exit 1

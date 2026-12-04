@@ -106,19 +106,22 @@ function hexKey(x, y, size) {
   return [rx, rz];
 }
 
-function hexPolygon(q, r, size) {
-  const cx = size * Math.sqrt(3) * (q + r / 2);
-  const cy = size * 1.5 * r;
+const hexCentre = (q, r, size) => [size * Math.sqrt(3) * (q + r / 2), size * 1.5 * r];
+
+// scale < 1 draws the hexagon shrunk about its own middle (for the fuel swap).
+function hexPolygon(q, r, size, scale = 1) {
+  const [cx, cy] = hexCentre(q, r, size);
   const ring = [];
   for (let i = 0; i <= 6; i++) {
     const a = (Math.PI / 180) * (60 * (i % 6) - 30);
-    ring.push(fromMerc(cx + size * Math.cos(a), cy + size * Math.sin(a)));
+    ring.push(fromMerc(cx + size * scale * Math.cos(a), cy + size * scale * Math.sin(a)));
   }
   return [ring];
 }
 
-function buildHexes(size) {
-  const fi = PRICES + data.fuelOrder.indexOf(fuel);
+// Hexagon key -> { q, r, tier } for one fuel.
+function binHexes(size, f = fuel) {
+  const fi = PRICES + data.fuelOrder.indexOf(f);
   const bins = new Map();
   for (const s of data.stations) {
     const p = s[fi];
@@ -130,16 +133,86 @@ function buildHexes(size) {
     b.sum += p;
     b.n++;
   }
+  for (const b of bins.values()) b.tier = tierOf(b.sum / b.n, f);
+  return bins;
+}
+
+const hexFeature = (q, r, size, tier, scale = 1) => ({
+  type: "Feature",
+  geometry: { type: "Polygon", coordinates: hexPolygon(q, r, size, scale) },
+  properties: { tier },
+});
+
+function buildHexes(size) {
   const features = [];
-  for (const b of bins.values()) {
-    const avg = b.sum / b.n;
-    features.push({
-      type: "Feature",
-      geometry: { type: "Polygon", coordinates: hexPolygon(b.q, b.r, size) },
-      properties: { tier: tierOf(avg) },
-    });
-  }
+  for (const b of binHexes(size).values()) features.push(hexFeature(b.q, b.r, size, b.tier));
   return { type: "FeatureCollection", features };
+}
+
+// ---------- the fuel swap: hexagons shrink away and pop back, middle first ----------
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const SWAP_SPREAD = 450; // ms for the ripple to reach the corners of the screen
+const SWAP_SHRINK = 140;
+const SWAP_GROW = 300;
+let hexAnim = 0;
+
+const easeInQuad = (t) => t * t;
+const easeOutBack = (t) => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
+
+function stopHexAnim() {
+  cancelAnimationFrame(hexAnim);
+  hexAnim = 0;
+}
+
+function animateHexSwap(size, oldFuel) {
+  stopHexAnim();
+  const src = map.getSource("hexes");
+  const before = binHexes(size, oldFuel), after = binHexes(size);
+  const final = { type: "FeatureCollection", features: [...after.values()].map((b) => hexFeature(b.q, b.r, size, b.tier)) };
+  if (reducedMotion.matches) return src.setData(final);
+
+  // Distances in Mercator metres from the middle of the screen.
+  const c = map.getCenter();
+  const [mx, my] = toMerc(c.lng, c.lat);
+  const ne = map.getBounds().getNorthEast();
+  const [ex, ey] = toMerc(ne.lng, ne.lat);
+  const reach = Math.hypot(ex - mx, ey - my) + size;
+
+  // Hexagons off screen swap straight away; those on screen ripple.
+  const still = [], moving = [];
+  for (const k of new Set([...before.keys(), ...after.keys()])) {
+    const b = before.get(k), a = after.get(k);
+    const { q, r } = a || b;
+    const [x, y] = hexCentre(q, r, size);
+    const d = Math.hypot(x - mx, y - my);
+    if (d > reach) { if (a) still.push(hexFeature(q, r, size, a.tier)); continue; }
+    moving.push({ q, r, from: b?.tier, to: a?.tier, delay: (d / reach) * SWAP_SPREAD });
+  }
+
+  const start = performance.now();
+  const frame = (now) => {
+    const t0 = now - start;
+    if (t0 >= SWAP_SPREAD + SWAP_SHRINK + SWAP_GROW) {
+      hexAnim = 0;
+      return src.setData(final);
+    }
+    const features = still.slice();
+    for (const h of moving) {
+      const t = t0 - h.delay;
+      let tier, scale;
+      if (t < SWAP_SHRINK) {
+        tier = h.from;
+        scale = 1 - easeInQuad(Math.max(0, t) / SWAP_SHRINK);
+      } else {
+        tier = h.to;
+        scale = easeOutBack(Math.min(1, (t - SWAP_SHRINK) / SWAP_GROW));
+      }
+      if (tier != null && scale > 0.01) features.push(hexFeature(h.q, h.r, size, tier, scale));
+    }
+    src.setData({ type: "FeatureCollection", features });
+    hexAnim = requestAnimationFrame(frame);
+  };
+  hexAnim = requestAnimationFrame(frame);
 }
 
 function stationsGeoJSON() {
@@ -422,10 +495,11 @@ function renderLegend() {
 }
 
 function setFuel(f) {
+  const oldFuel = fuel;
   fuel = f;
   renderPicker();
   renderLegend();
-  refreshLayers(true);
+  refreshLayers(true, oldFuel !== f && oldFuel);
   updateCheapestStar();
   if (popup) popup.remove();
   if (lastPoint && !$("panel").hidden) {
@@ -466,10 +540,14 @@ const geolocate = new maplibregl.GeolocateControl({ positionOptions: { enableHig
 map.addControl(geolocate, "bottom-right");
 geolocate.on("geolocate", (e) => data && quote({ lat: e.coords.latitude, lng: e.coords.longitude }, { zoomIn: true }));
 
-function refreshLayers(force) {
+// oldFuel: the fuel just swapped away from, so the hexagons can animate.
+function refreshLayers(force, oldFuel) {
   if (!data || !map.getSource("hexes")) return;
   const { z, size } = hexSizeFor(map.getZoom());
-  if (force || z !== binZoom) {
+  if (oldFuel && z === binZoom) {
+    animateHexSwap(size, oldFuel);
+  } else if (force || z !== binZoom) {
+    stopHexAnim();
     binZoom = z;
     map.getSource("hexes").setData(buildHexes(size));
   }

@@ -12,6 +12,8 @@
   --receipt: #fffef9;
   --kidney: #e2566a;
   --kidney-dark: #b8323f;
+  /* This edition's tag colour. Change it with the tag text in index.html. */
+  --edition: #fdae61;
   --t0: #1a9641;
   --t1: #a6d96a;
   --t2: #fdae61;
@@ -58,6 +60,15 @@ h1 {
   font-family: var(--fun); font-weight: 650;
   font-size: 1.65rem; line-height: 1.05; letter-spacing: -0.01em;
   color: var(--kidney-dark);
+}
+/* The "for Fuel" sticker: the part that changes between sister sites. */
+.edition {
+  display: inline-block; vertical-align: 0.15em; white-space: nowrap;
+  font-size: 0.55em; font-weight: 600; letter-spacing: 0.01em;
+  color: var(--ink); background: var(--edition);
+  border: 2px solid var(--ink); border-radius: 999px;
+  padding: 1px 9px 2px; box-shadow: 2px 2px 0 var(--ink);
+  transform: rotate(-4deg);
 }
 .sub { margin: 3px 0 0; color: var(--muted); font-size: 0.82rem; font-style: italic; }
 
@@ -257,6 +268,7 @@ dialog button {
   .brand { margin-bottom: 7px; gap: 8px; }
   .logo { width: 24px; height: 29px; }
   h1 { font-size: 1.15rem; }
+  .edition { border-width: 1.5px; padding: 0 7px 1px; box-shadow: 1.5px 1.5px 0 var(--ink); }
   .sub, .hint { display: none; }
   .more-toggle {
     display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex: none;

@@ -35,6 +35,14 @@ Lots of stations charge exactly the same price, so the four bands are never exac
 
 If the price sources are unreachable, the workflow publishes the snapshot already committed in `site/data/prices.json`, and the page's "Prices as of" date shows its age. The run is then marked as failed, as it is when the prices it got are more than 2 days old, so GitHub emails you (see **Settings → Notifications → Actions** on GitHub).
 
+## Editions
+
+This is the **for Fuel** edition. The "for Fuel" sticker beside the title is kept separate from the "How many kidneys?" name, so a sister site ("for a Home", "for a Train ride") only has to change three things:
+
+- the `.edition` tag text in `site/index.html`
+- the `<title>` in `site/index.html`
+- the `--edition` sticker colour at the top of `site/style.css`
+
 ## Setting up GitHub Pages (once)
 
 1. In the repository, go to **Settings → Pages**.

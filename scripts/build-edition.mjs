@@ -6,7 +6,8 @@
 //
 // The page is written in place, so it needs no script to show its branding,
 // and link previews (WhatsApp, Slack, iMessage...) get the real title,
-// description and picture. Rendering the image needs Playwright; with
+// description and picture. It also writes site/manifest.webmanifest, which
+// names the app when it is installed on Android or added to a Home Screen. Rendering the image needs Playwright; with
 // --no-image only the page is updated.
 
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -20,6 +21,8 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SITE = join(ROOT, "site");
 const PAGE = join(SITE, "index.html");
 const IMAGE = join(SITE, "share.png");
+const MANIFEST = join(SITE, "manifest.webmanifest");
+const SHORT_NAME = "Kidneys?"; // under the Home Screen icon, where space is tight
 const NAME = "How many kidneys?";
 const W = 1200, H = 630;
 
@@ -159,4 +162,32 @@ if (page === oldPage) {
 } else {
   writeFileSync(PAGE, page);
   console.log("Updated site/index.html");
+}
+
+// ---------- the web app manifest ----------
+
+// Relative URLs are read against the manifest's own address, so this works
+// wherever the site is hosted.
+const manifest = JSON.stringify({
+  name: title,
+  short_name: SHORT_NAME,
+  description: ed.description,
+  lang: "en-GB",
+  start_url: "./",
+  scope: "./",
+  display: "standalone",
+  background_color: "#f3efe6",
+  theme_color: "#e2566a",
+  icons: [
+    { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ],
+}, null, 2) + "\n";
+
+if (existsSync(MANIFEST) && readFileSync(MANIFEST, "utf8") === manifest) {
+  console.log("site/manifest.webmanifest is already up to date.");
+} else {
+  writeFileSync(MANIFEST, manifest);
+  console.log("Wrote site/manifest.webmanifest");
 }

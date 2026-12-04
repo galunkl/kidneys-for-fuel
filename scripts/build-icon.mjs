@@ -1,8 +1,14 @@
-// Renders site/apple-touch-icon.png, the 180×180 picture iPhone and iPad
-// show when someone adds the site to their Home Screen. iOS ignores SVG icons
-// and fills transparent corners with black, so this is the kidney from
-// site/favicon.svg on an opaque background (iOS rounds the corners itself).
-// Run it after changing favicon.svg, then commit the result:
+// Renders the Home Screen icons: the kidney from site/favicon.svg on an
+// opaque background, because iOS ignores SVG icons and fills transparent
+// corners with black. The phone rounds or crops the corners itself.
+//
+//   site/apple-touch-icon.png   180×180, for iPhone and iPad
+//   site/icon-192.png           192×192 and 512×512, for Android and Chrome,
+//   site/icon-512.png           listed in site/manifest.webmanifest
+//
+// Android may crop these to a circle or other shape ("maskable" in the
+// manifest), so the kidney stays inside the middle 80% of the square.
+// Run it after changing favicon.svg, then commit the results:
 //
 //   node scripts/build-icon.mjs
 //
@@ -14,8 +20,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SITE = fileURLToPath(new URL("../site", import.meta.url));
-const OUT = join(SITE, "apple-touch-icon.png");
+// Laid out at 180px, then rendered at each size, so they all look the same.
 const SIZE = 180;
+const OUTS = { "apple-touch-icon.png": 180, "icon-192.png": 192, "icon-512.png": 512 };
 
 let chromium;
 try {
@@ -41,8 +48,11 @@ svg { width: 110px; height: 132px; transform: translate(-2px, 2px) rotate(-6deg)
 </style></head><body>${kidney}</body></html>`;
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE } });
-await page.setContent(html);
-await page.screenshot({ path: OUT, omitBackground: false });
+for (const [file, px] of Object.entries(OUTS)) {
+  const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE }, deviceScaleFactor: px / SIZE });
+  await page.setContent(html);
+  await page.screenshot({ path: join(SITE, file) });
+  await page.close();
+  console.log(`Rendered site/${file}`);
+}
 await browser.close();
-console.log("Rendered site/apple-touch-icon.png");

@@ -55,17 +55,26 @@ Then run this and commit what it changes:
 node scripts/build-edition.mjs
 ```
 
-It writes the edition into `site/index.html` (title, description, link-preview tags, sticker and tagline), so the page needs no script to show them. It also renders `site/share.png`, the 1200×630 picture that WhatsApp, Slack, iMessage and the like show when someone shares the link. That part needs [Playwright](https://playwright.dev); `--no-image` updates only the page. The picture's address carries a version, so apps that cache link previews pick up a new one when the edition changes.
+It writes the edition into `site/index.html` (title, description, link-preview tags, sticker and tagline), so the page needs no script to show them, and into `site/manifest.webmanifest`, which names the installed app. It also renders `site/share.png`, the 1200×630 picture that WhatsApp, Slack, iMessage and the like show when someone shares the link. That part needs [Playwright](https://playwright.dev); `--no-image` updates only the page. The picture's address carries a version, so apps that cache link previews pick up a new one when the edition changes.
 
 The small print and the quotes are still about fuel, so a sister site rewrites those as well.
 
-## Home Screen icon
+## Home Screen icons
 
-`site/apple-touch-icon.png` is the 180×180 icon iPhone and iPad use when someone adds the site to their Home Screen (iOS ignores SVG icons). It is the kidney from `site/favicon.svg`, so after changing that, run this (it needs Playwright) and commit the new picture:
+The site can be added to an iPhone or iPad Home Screen, or installed on Android, like an app. The icons are the kidney from `site/favicon.svg`:
+
+| File | Used by |
+|---|---|
+| `site/apple-touch-icon.png` (180×180) | iPhone and iPad (iOS ignores SVG icons) |
+| `site/icon-192.png`, `site/icon-512.png` | Android and Chrome, through `site/manifest.webmanifest` |
+
+After changing `favicon.svg`, run this (it needs Playwright) and commit the new pictures:
 
 ```sh
 node scripts/build-icon.mjs
 ```
+
+The manifest gives the app its name, so `scripts/build-edition.mjs` writes it from `edition.json` along with the page.
 
 ## Setting up GitHub Pages (once)
 

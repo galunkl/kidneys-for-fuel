@@ -467,15 +467,43 @@ let starMarker = null;
 let starStation = null;
 let starFrame = 0;
 
+// Things that float over the map. A station under one of them isn't really
+// "in view", and its star would be hidden, so it can't win.
+const COVERS = ["#controls", "#panel", "#credits", ".maplibregl-ctrl-bottom-right", ".maplibregl-ctrl-bottom-left"];
+// The star sits above its station: roughly this box around the point, in px.
+const STAR_BOX = { left: 34, right: 34, up: 60, down: 6 };
+
+function coveredRects() {
+  const m = map.getContainer().getBoundingClientRect();
+  const rects = [];
+  for (const sel of COVERS) {
+    const el = document.querySelector(sel);
+    if (!el || el.hidden) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width && r.height) rects.push([r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]);
+  }
+  return { w: m.width, h: m.height, rects };
+}
+
+function starVisibleAt(pt, view) {
+  const x0 = pt.x - STAR_BOX.left, x1 = pt.x + STAR_BOX.right;
+  const y0 = pt.y - STAR_BOX.up, y1 = pt.y + STAR_BOX.down;
+  if (x0 < 0 || y0 < 0 || x1 > view.w || y1 > view.h) return false;
+  for (const [l, t, r, b] of view.rects) if (x0 < r && x1 > l && y0 < b && y1 > t) return false;
+  return true;
+}
+
 function cheapestInView() {
   const fi = PRICES + data.fuelOrder.indexOf(fuel);
   const b = map.getBounds();
   const c = map.getCenter();
+  const view = coveredRects();
   let best = null, bestP = Infinity, bestD = Infinity;
   for (const s of data.stations) {
     const p = s[fi];
     if (p == null || s[MOTORWAY] || p > bestP) continue;
     if (!b.contains([s[LON], s[LAT]])) continue;
+    if (!starVisibleAt(map.project([s[LON], s[LAT]]), view)) continue;
     const d = (s[LAT] - c.lat) ** 2 + (s[LON] - c.lng) ** 2;
     if (p < bestP || d < bestD) { best = s; bestP = p; bestD = d; }
   }
@@ -600,10 +628,18 @@ function setShowSupermarkets(on) {
 
 map.on("load", () => data && addLayers());
 map.on("zoomend", () => refreshLayers(false));
-map.on("move", () => {
+function scheduleStar() {
   if (starFrame) return;
   starFrame = requestAnimationFrame(() => { starFrame = 0; updateCheapestStar(); });
-});
+}
+map.on("move", scheduleStar);
+// Re-pick when a floating box opens, closes, grows or slides into place.
+const coverWatch = new ResizeObserver(scheduleStar);
+for (const id of ["controls", "panel"]) {
+  coverWatch.observe($(id));
+  $(id).addEventListener("transitionend", scheduleStar);
+  $(id).addEventListener("animationend", scheduleStar);
+}
 
 map.on("click", (e) => {
   if (!data) return;

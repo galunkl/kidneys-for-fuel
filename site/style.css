@@ -12,8 +12,7 @@
   --receipt: #fffef9;
   --kidney: #e2566a;
   --kidney-dark: #b8323f;
-  /* This edition's tag colour. Change it with the tag text in index.html. */
-  --edition: #fdae61;
+  --edition: #fdae61; /* set from edition.js */
   --t0: #1a9641;
   --t1: #a6d96a;
   --t2: #fdae61;

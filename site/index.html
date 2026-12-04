@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>How many kidneys? For Fuel</title>
-  <meta name="description" content="The UK's only organ-based fuel price index. Tap the map to see how many kidneys a tank of fuel will cost you.">
+  <title>How many kidneys?</title>
+  <meta name="description" content="">
+  <!-- The site's edition ("for Fuel"): its tag, colour and tagline. -->
+  <script src="edition.js"></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="favicon.svg">
   <meta name="theme-color" content="#e2566a">
@@ -19,11 +21,8 @@
     <div class="brand">
       <span class="logo" aria-hidden="true"></span>
       <div>
-        <!-- The edition tag names what this site prices. Swap its text (and the
-             <title>, and --edition in style.css) to make a sister site, e.g.
-             "for a Home" or "for a Train ride". -->
-        <h1>How many kidneys? <span class="edition">for Fuel</span></h1>
-        <p class="sub">The UK's only organ-based fuel price index</p>
+        <h1>How many kidneys? <span class="edition" data-edition="tag"></span></h1>
+        <p class="sub" data-edition="tagline"></p>
       </div>
       <button type="button" class="more-toggle" id="more-toggle" aria-expanded="false" aria-controls="controls-more">More<span class="chev" aria-hidden="true">▾</span></button>
     </div>
@@ -39,6 +38,7 @@
     <p class="asof" id="asof"><span class="wobble logo small" aria-hidden="true"></span> Counting kidneys…</p>
     </div>
   </header>
+  <script>showEdition();</script>
 
   <aside class="receipt" id="panel" hidden aria-live="polite">
     <div class="sheet-top" id="sheet-top" role="button" tabindex="0" aria-expanded="false" aria-label="Show the full receipt">

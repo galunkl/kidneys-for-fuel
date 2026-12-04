@@ -216,6 +216,9 @@ function showArea(lngLat) {
   $("panel").style.animation = "";
 
   if (!hits.length) {
+    $("panel-peek").innerHTML = `
+      <div class="peek-row"><span class="label tier-0">Nowhere to fill up</span></div>
+      <p class="peek-meta">No filling stations within ${km} km</p>`;
     body.innerHTML = `
       <div class="r-head">ORGAN EXCHANGE</div>
       <h2>Nowhere to fill up</h2>
@@ -254,6 +257,9 @@ function showArea(lngLat) {
   const tank = (round1(head.avg) * TANK_LITRES) / 100;
   const savings = cheapest ? ((round1(head.avg) - cheapest[2]) * TANK_LITRES) / 100 : 0;
 
+  $("panel-peek").innerHTML = `
+    <div class="peek-row"><span class="label tier-${head.tier}">${TIER_LABELS[head.tier]}</span>${chip(head.tier)}</div>
+    <p class="peek-meta">${FUEL_LABELS[head.f]} <b>${fmtP(head.avg)}</b> · near ${escapeHtml(town)} · ${km} km</p>`;
   body.innerHTML = `
     <div class="r-head">ORGAN EXCHANGE · QUOTE</div>
     <h2>Near ${escapeHtml(town)}</h2>
@@ -401,7 +407,7 @@ function bandRanges() {
 function renderLegend() {
   const ranges = bandRanges();
   $("legend").innerHTML = TIER_LABELS.map((l, t) =>
-    `<li><span class="sw" style="background:${TIER_COLOURS[t]}"></span><span>${l}</span><span class="range">${ranges[t]}</span></li>`
+    `<li><span class="sw" style="background:${TIER_COLOURS[t]}"></span><span class="lbl">${l}</span><span class="range">${ranges[t]}</span><span class="mini" title="${l}">${chip(t)}</span></li>`
   ).join("");
   // Lots of stations share a price (152.9p, say), so the quarters are never
   // exactly 25%: show the real share of stations in each band.
@@ -422,7 +428,10 @@ function setFuel(f) {
   refreshLayers(true);
   updateCheapestStar();
   if (popup) popup.remove();
-  if (lastPoint && !$("panel").hidden) showArea(lastPoint);
+  if (lastPoint && !$("panel").hidden) {
+    showArea(lastPoint);
+    setSheet(sheetState);
+  }
 }
 
 // ---------- map ----------
@@ -438,7 +447,7 @@ const map = new maplibregl.Map({
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
 const geolocate = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false }, fitBoundsOptions: { maxZoom: 11 } });
 map.addControl(geolocate, "bottom-right");
-geolocate.on("geolocate", (e) => data && showArea({ lat: e.coords.latitude, lng: e.coords.longitude }));
+geolocate.on("geolocate", (e) => data && quote({ lat: e.coords.latitude, lng: e.coords.longitude }, { zoomIn: true }));
 
 function refreshLayers(force) {
   if (!data || !map.getSource("hexes")) return;
@@ -602,7 +611,7 @@ map.on("click", (e) => {
   const layers = ["station-dots", "supermarket-icons"].filter((l) => map.getLayer(l));
   const hit = map.queryRenderedFeatures(e.point, { layers })[0];
   if (hit) showStationPopup(data.stations[hit.properties.i]);
-  showArea(e.lngLat);
+  quote(e.lngLat);
 });
 for (const l of ["station-dots", "supermarket-icons"]) {
   map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
@@ -623,8 +632,173 @@ function showStationPopup(s, opts = {}) {
 }
 
 $("sm-toggle").onclick = () => setShowSupermarkets(!showSupermarkets);
-$("panel-close").onclick = () => { $("panel").hidden = true; setPickArea(null); };
+$("panel-close").onclick = closePanel;
+$("more-toggle").onclick = () => setControlsExpanded(!$("controls").classList.contains("expanded"));
 $("about-link").onclick = (e) => { e.preventDefault(); $("about").showModal(); };
+
+// ---------- a fresh quote: show it, then make room for it ----------
+const MOBILE = window.matchMedia("(max-width: 760px)");
+
+function quote(lngLat, opts = {}) {
+  const wasHidden = $("panel").hidden;
+  showArea(lngLat);
+  if (MOBILE.matches) {
+    setControlsExpanded(false);
+    openSheet(wasHidden);
+  }
+  revealArea(lngLat, nearby(lngLat.lat, lngLat.lng).km, opts);
+}
+
+function closePanel() {
+  $("panel").hidden = true;
+  document.documentElement.style.removeProperty("--sheet-peek");
+  setPickArea(null);
+}
+
+function setControlsExpanded(on) {
+  $("controls").classList.toggle("expanded", on);
+  $("more-toggle").setAttribute("aria-expanded", String(on));
+  $("more-toggle").firstChild.textContent = on ? "Less" : "More";
+}
+
+// Pan (and zoom out only if it won't fit) so the quote's dashed circle sits
+// in the part of the map nothing covers: on a phone, the gap between the
+// collapsed controls and the sheet's peek; on a big screen, left of the receipt.
+function revealArea(lngLat, km, { zoomIn = false } = {}) {
+  const ring = circle(lngLat.lng, lngLat.lat, km).geometry.coordinates[0];
+  const bounds = ring.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(ring[0], ring[0]));
+  const { width: W, height: H } = map.getContainer().getBoundingClientRect();
+  const m = 12;
+  const pad = { top: m, bottom: m, left: m, right: m };
+  if (MOBILE.matches) {
+    pad.top = $("controls").getBoundingClientRect().bottom + m;
+    if (!$("panel").hidden) pad.bottom = sheetMetrics().peek + m;
+  } else if (!$("panel").hidden) {
+    pad.right = W - $("panel").getBoundingClientRect().left + m;
+  }
+  if (W - pad.left - pad.right < 80 || H - pad.top - pad.bottom < 80) return;
+  if (!zoomIn) {
+    const ne = map.project(bounds.getNorthEast()), sw = map.project(bounds.getSouthWest());
+    if (sw.x >= pad.left && ne.x <= W - pad.right && ne.y >= pad.top && sw.y <= H - pad.bottom) return;
+  }
+  map.fitBounds(bounds, { padding: pad, maxZoom: zoomIn ? 12 : map.getZoom(), duration: 600 });
+}
+
+// ---------- the bottom sheet (phones only) ----------
+// Two resting places: "peek" shows just the grip and the kidney rating;
+// "full" shows the whole receipt. Drag the top (or the receipt, once it's
+// scrolled to the top) to move between them; drag well below the peek to close.
+let sheetState = "peek";
+
+function sheetMetrics() {
+  const height = Math.round(window.innerHeight * 0.85);
+  const safe = $("safe-probe").offsetHeight;
+  const peek = Math.min(height, $("sheet-top").offsetHeight + safe + 2);
+  return { height, peek, peekY: height - peek };
+}
+
+function placeSheet(y) {
+  $("panel").style.setProperty("--sheet-y", `${y}px`);
+}
+
+function setSheet(state) {
+  if (!MOBILE.matches || $("panel").hidden) return;
+  sheetState = state;
+  const { height, peek, peekY } = sheetMetrics();
+  const panel = $("panel");
+  panel.style.setProperty("--sheet-h", `${height}px`);
+  placeSheet(state === "full" ? 0 : peekY);
+  panel.classList.toggle("full", state === "full");
+  $("sheet-top").setAttribute("aria-expanded", String(state === "full"));
+  $("sheet-top").setAttribute("aria-label", state === "full" ? "Shrink the receipt" : "Show the full receipt");
+  document.documentElement.style.setProperty("--sheet-peek", `${peek}px`);
+}
+
+function openSheet(fromHidden) {
+  const panel = $("panel");
+  $("panel-body").scrollTop = 0;
+  if (fromHidden) {
+    // Start just off the bottom of the screen so it slides up into place.
+    panel.classList.add("dragging");
+    panel.style.setProperty("--sheet-h", `${sheetMetrics().height}px`);
+    placeSheet(sheetMetrics().height);
+    void panel.offsetHeight;
+    panel.classList.remove("dragging");
+  }
+  setSheet("peek");
+}
+
+let drag = null;
+function dragStart(y) {
+  const m = sheetMetrics();
+  drag = { y0: y, base: sheetState === "full" ? 0 : m.peekY, m, cur: 0, moved: false, lastY: y, lastT: performance.now(), v: 0 };
+  $("panel").classList.add("dragging");
+}
+function dragMove(y) {
+  if (!drag) return;
+  const dy = y - drag.y0;
+  if (Math.abs(dy) > 5) drag.moved = true;
+  // A little resistance past the top; free movement down (to close).
+  let next = drag.base + dy;
+  if (next < 0) next = next / 4;
+  drag.cur = next;
+  const now = performance.now();
+  if (now > drag.lastT) drag.v = 0.7 * ((y - drag.lastY) / (now - drag.lastT)) + 0.3 * drag.v;
+  drag.lastY = y;
+  drag.lastT = now;
+  placeSheet(next);
+}
+function dragEnd() {
+  if (!drag) return;
+  const { m, cur, moved, v } = drag;
+  drag = null;
+  $("panel").classList.remove("dragging");
+  if (!moved) return setSheet(sheetState === "full" ? "peek" : "full");
+  if (cur > m.peekY + Math.min(60, m.peek * 0.5) && v > -0.2) return closePanel();
+  if (v < -0.4) return setSheet("full");
+  if (v > 0.4) return setSheet("peek");
+  setSheet(cur < m.peekY / 2 ? "full" : "peek");
+}
+
+const sheetTop = $("sheet-top");
+sheetTop.addEventListener("pointerdown", (e) => {
+  if (!MOBILE.matches || (e.pointerType === "mouse" && e.button !== 0)) return;
+  sheetTop.setPointerCapture(e.pointerId);
+  dragStart(e.clientY);
+});
+sheetTop.addEventListener("pointermove", (e) => drag && dragMove(e.clientY));
+sheetTop.addEventListener("pointerup", dragEnd);
+sheetTop.addEventListener("pointercancel", dragEnd);
+sheetTop.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault();
+  setSheet(sheetState === "full" ? "peek" : "full");
+});
+
+// Pulling down on the receipt once it's scrolled to the top shrinks the sheet.
+const panelBody = $("panel-body");
+let pull = null;
+panelBody.addEventListener("touchstart", (e) => {
+  pull = MOBILE.matches && sheetState === "full" ? { y0: e.touches[0].clientY } : null;
+}, { passive: true });
+panelBody.addEventListener("touchmove", (e) => {
+  if (!pull) return;
+  const y = e.touches[0].clientY;
+  if (!drag) {
+    if (panelBody.scrollTop > 0 || y - pull.y0 < 8) { if (y < pull.y0) pull = null; return; }
+    dragStart(y);
+  }
+  e.preventDefault();
+  dragMove(y);
+}, { passive: false });
+panelBody.addEventListener("touchend", () => { pull = null; dragEnd(); });
+panelBody.addEventListener("touchcancel", () => { pull = null; dragEnd(); });
+
+window.addEventListener("resize", () => setSheet(sheetState));
+MOBILE.addEventListener("change", () => {
+  if (!MOBILE.matches) setControlsExpanded(false);
+  setSheet(sheetState);
+});
 
 fetch("data/prices.json", { cache: "no-cache" })
   .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })

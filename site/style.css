@@ -231,6 +231,12 @@ dialog button {
 .maplibregl-ctrl-group:not(:empty) { border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); border-radius: 10px; }
 .maplibregl-popup-content { border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); font-size: 0.85rem; background: var(--paper); }
 .maplibregl-popup-tip { display: none; }
+.maplibregl-popup-content:has(.maplibregl-popup-close-button) { padding-right: 34px; }
+.maplibregl-popup-close-button {
+  top: 2px; right: 2px; width: 32px; height: 32px; border-radius: 8px;
+  font-size: 1.4rem; line-height: 1; color: var(--muted); cursor: pointer;
+}
+.maplibregl-popup-close-button:hover { background: rgba(0, 0, 0, 0.06); color: var(--ink); }
 .pop-title { font-family: var(--fun); font-weight: 600; font-size: 1rem; }
 .pop-sub { color: var(--muted); font-size: 0.75rem; margin-bottom: 4px; }
 .pop-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }

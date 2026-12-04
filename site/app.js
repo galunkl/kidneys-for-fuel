@@ -661,7 +661,7 @@ function showStationPopup(s, opts = {}) {
     .filter(([f, p]) => p != null && data.fuels[f])
     .map(([f, p]) => `<div class="pop-row"><span>${FUEL_LABELS[f]} <b>${fmtP(p)}</b></span>${chip(tierOf(p, f))}</div>`)
     .join("");
-  popup = new maplibregl.Popup({ closeButton: false, maxWidth: "270px", offset: 10, ...opts })
+  popup = new maplibregl.Popup({ closeButton: true, maxWidth: "270px", offset: 10, ...opts })
     .setLngLat([s[LON], s[LAT]])
     .setHTML(`<div class="pop-title">${escapeHtml(title(s[NAME]))}</div>
       <div class="pop-sub">${escapeHtml(s[POSTCODE])}${s[MOTORWAY] ? " · motorway services, not in the averages" : ""}${s[SUPERMARKET] ? " · 🛒 supermarket" : ""}${s[RFDR] ? " · 🏝️ Rural Fuel Duty Relief area" : ""}</div>${lines}`)

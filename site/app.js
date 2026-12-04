@@ -445,6 +445,23 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true },
 });
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+
+// A button that zooms back out to the whole UK, as the page first opens.
+map.addControl({
+  onAdd() {
+    const box = document.createElement("div");
+    box.className = "maplibregl-ctrl maplibregl-ctrl-group";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ctrl-full-extent";
+    btn.title = btn.ariaLabel = "Show the whole UK";
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+    btn.addEventListener("click", () => map.fitBounds(UK_BOUNDS, { padding: 20 }));
+    box.append(btn);
+    return box;
+  },
+  onRemove() {},
+}, "bottom-right");
 const geolocate = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false }, fitBoundsOptions: { maxZoom: 11 } });
 map.addControl(geolocate, "bottom-right");
 geolocate.on("geolocate", (e) => data && quote({ lat: e.coords.latitude, lng: e.coords.longitude }, { zoomIn: true }));

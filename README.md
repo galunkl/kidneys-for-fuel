@@ -13,6 +13,8 @@ The UK's only organ-based fuel price index. Each hexagon is coloured by the aver
 | Next 25% | Both kidneys |
 | Dearest 25% | Both kidneys and your firstborn |
 
+The ⛶ button beside the zoom buttons takes the map back out to the whole UK.
+
 Tap anywhere on the map for a quote: the average price of each fuel within 5 km (widening to 10, then 25 km when fewer than 3 stations are found, which the quote says; the area is drawn on the map as a dashed circle), its kidney count, what a 55-litre tank costs, and the cheapest station nearby.
 
 Each quote also has a **Why so pricey?** (or **Why so cheap?**) section. It sets facts about the area against UK-wide patterns worked out from the same week's prices:
@@ -56,6 +58,14 @@ node scripts/build-edition.mjs
 It writes the edition into `site/index.html` (title, description, link-preview tags, sticker and tagline), so the page needs no script to show them. It also renders `site/share.png`, the 1200×630 picture that WhatsApp, Slack, iMessage and the like show when someone shares the link. That part needs [Playwright](https://playwright.dev); `--no-image` updates only the page. The picture's address carries a version, so apps that cache link previews pick up a new one when the edition changes.
 
 The small print and the quotes are still about fuel, so a sister site rewrites those as well.
+
+## Home Screen icon
+
+`site/apple-touch-icon.png` is the 180×180 icon iPhone and iPad use when someone adds the site to their Home Screen (iOS ignores SVG icons). It is the kidney from `site/favicon.svg`, so after changing that, run this (it needs Playwright) and commit the new picture:
+
+```sh
+node scripts/build-icon.mjs
+```
 
 ## Setting up GitHub Pages (once)
 

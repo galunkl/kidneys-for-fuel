@@ -229,6 +229,7 @@ dialog button {
 
 .maplibregl-ctrl-bottom-right { bottom: max(0px, env(safe-area-inset-bottom)); }
 .maplibregl-ctrl-group:not(:empty) { border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); border-radius: 10px; }
+.ctrl-full-extent { display: grid !important; place-items: center; color: #333; }
 .maplibregl-popup-content { border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); font-size: 0.85rem; background: var(--paper); }
 .maplibregl-popup-tip { display: none; }
 .maplibregl-popup-content:has(.maplibregl-popup-close-button) { padding-right: 34px; }

@@ -249,12 +249,10 @@ dialog button {
 .more-toggle, .sheet-top, .legend .mini { display: none; }
 .safe-probe { position: fixed; left: 0; bottom: 0; width: 0; height: env(safe-area-inset-bottom, 0px); visibility: hidden; pointer-events: none; }
 
-/* Phones and narrow portrait screens: the controls shrink to a strip that
-   opens with "More", and the receipt becomes a bottom sheet you drag. */
-@media (max-width: 760px) {
-  #controls {
-    right: max(12px, env(safe-area-inset-right)); width: auto; max-width: none; padding: 8px 10px;
-  }
+/* Phones, portrait or landscape: the controls shrink to a strip that opens
+   with "More". (A phone on its side is wide but short, hence max-height.) */
+@media (max-width: 760px), (max-height: 500px) {
+  #controls { padding: 8px 10px; }
   #controls.expanded { max-height: calc(100dvh - 24px); overflow-y: auto; }
   .brand { margin-bottom: 7px; gap: 8px; }
   .logo { width: 24px; height: 29px; }
@@ -287,6 +285,12 @@ dialog button {
   #controls:not(.expanded) .more { display: none; }
   #controls:not(.expanded) .legend .mini { display: inline-flex; }
   #controls:not(.expanded) .legend .chip .none { font-size: 0.72rem; }
+}
+
+/* Narrow screens: the controls span the top, and the receipt becomes a
+   bottom sheet you drag. */
+@media (max-width: 760px) {
+  #controls { right: max(12px, env(safe-area-inset-right)); width: auto; max-width: none; }
 
   /* Keep the zoom buttons and small print above the sheet's peek. */
   .maplibregl-ctrl-bottom-right {

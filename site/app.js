@@ -674,14 +674,14 @@ $("about-link").onclick = (e) => { e.preventDefault(); $("about").showModal(); }
 
 // ---------- a fresh quote: show it, then make room for it ----------
 const MOBILE = window.matchMedia("(max-width: 760px)");
+// Any phone, including one on its side: the controls collapse to a strip.
+const COMPACT = window.matchMedia("(max-width: 760px), (max-height: 500px)");
 
 function quote(lngLat, opts = {}) {
   const wasHidden = $("panel").hidden;
   showArea(lngLat);
-  if (MOBILE.matches) {
-    setControlsExpanded(false);
-    openSheet(wasHidden);
-  }
+  if (COMPACT.matches) setControlsExpanded(false);
+  if (MOBILE.matches) openSheet(wasHidden);
   revealArea(lngLat, nearby(lngLat.lat, lngLat.lng).km, opts);
 }
 
@@ -831,10 +831,8 @@ panelBody.addEventListener("touchend", () => { pull = null; dragEnd(); });
 panelBody.addEventListener("touchcancel", () => { pull = null; dragEnd(); });
 
 window.addEventListener("resize", () => setSheet(sheetState));
-MOBILE.addEventListener("change", () => {
-  if (!MOBILE.matches) setControlsExpanded(false);
-  setSheet(sheetState);
-});
+MOBILE.addEventListener("change", () => setSheet(sheetState));
+COMPACT.addEventListener("change", () => { if (!COMPACT.matches) setControlsExpanded(false); });
 
 fetch("data/prices.json", { cache: "no-cache" })
   .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })

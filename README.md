@@ -37,7 +37,23 @@ If the price sources are unreachable, the workflow publishes the snapshot alread
 
 ## Editions
 
-This is the **for Fuel** edition. The "for Fuel" sticker beside the title is kept separate from the "How many kidneys?" name, so a sister site ("for a Home", "for a Train ride") only has to change [`site/edition.js`](site/edition.js): the sticker text, its colour, the tagline under the title and the search-engine description. The browser tab title is built from the sticker ("How many kidneys? For Fuel").
+This is the **for Fuel** edition. The "for Fuel" sticker beside the title is kept separate from the "How many kidneys?" name, so a sister site ("for a Home", "for a Train ride") only has to change [`edition.json`](edition.json):
+
+| Field | What it sets |
+|---|---|
+| `tag` | The sticker beside the title. The browser tab title is built from it ("How many kidneys? For Fuel"). |
+| `colour` | The sticker's colour. |
+| `tagline` | The line under the title. |
+| `description` | What search engines and link previews show under the title. |
+| `url` | Where the site lives, for link previews. |
+
+Then run this and commit what it changes:
+
+```sh
+node scripts/build-edition.mjs
+```
+
+It writes the edition into `site/index.html` (title, description, link-preview tags, sticker and tagline), so the page needs no script to show them. It also renders `site/share.png`, the 1200×630 picture that WhatsApp, Slack, iMessage and the like show when someone shares the link. That part needs [Playwright](https://playwright.dev); `--no-image` updates only the page. The picture's address carries a version, so apps that cache link previews pick up a new one when the edition changes.
 
 The small print and the quotes are still about fuel, so a sister site rewrites those as well.
 

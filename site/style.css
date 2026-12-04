@@ -12,7 +12,7 @@
   --receipt: #fffef9;
   --kidney: #e2566a;
   --kidney-dark: #b8323f;
-  --edition: #fdae61; /* set from edition.js */
+  --edition: #fdae61; /* overridden from edition.json, see index.html */
   --t0: #1a9641;
   --t1: #a6d96a;
   --t2: #fdae61;

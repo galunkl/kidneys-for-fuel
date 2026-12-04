@@ -420,6 +420,7 @@ function setFuel(f) {
   renderPicker();
   renderLegend();
   refreshLayers(true);
+  updateCheapestStar();
   if (popup) popup.remove();
   if (lastPoint && !$("panel").hidden) showArea(lastPoint);
 }
@@ -447,6 +448,66 @@ function refreshLayers(force) {
     map.getSource("hexes").setData(buildHexes(size));
   }
   if (force) map.getSource("stations").setData(stationsGeoJSON());
+  updateCheapestStar();
+}
+
+// ---------- the star: cheapest station in view ----------
+// Ordinary stations only (motorway services are left out everywhere else
+// too). Ties go to the station nearest the middle of the screen.
+let starMarker = null;
+let starStation = null;
+let starFrame = 0;
+
+function cheapestInView() {
+  const fi = PRICES + data.fuelOrder.indexOf(fuel);
+  const b = map.getBounds();
+  const c = map.getCenter();
+  let best = null, bestP = Infinity, bestD = Infinity;
+  for (const s of data.stations) {
+    const p = s[fi];
+    if (p == null || s[MOTORWAY] || p > bestP) continue;
+    if (!b.contains([s[LON], s[LAT]])) continue;
+    const d = (s[LAT] - c.lat) ** 2 + (s[LON] - c.lng) ** 2;
+    if (p < bestP || d < bestD) { best = s; bestP = p; bestD = d; }
+  }
+  return best;
+}
+
+function updateCheapestStar() {
+  if (!data) return;
+  const s = cheapestInView();
+  if (!s) {
+    if (starMarker) starMarker.remove();
+    starMarker = starStation = null;
+    return;
+  }
+  const fi = PRICES + data.fuelOrder.indexOf(fuel);
+  if (!starMarker) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "cheapest-star";
+    el.innerHTML = '<span class="star" aria-hidden="true">★</span><span class="price"></span>';
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!starStation) return;
+      if (popup) popup.remove();
+      showStationPopup(starStation, { anchor: "top" });
+    });
+    starMarker = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -8] });
+  }
+  const el = starMarker.getElement();
+  el.querySelector(".price").textContent = fmtP(s[fi]);
+  el.setAttribute("aria-label", `Cheapest ${FUEL_LABELS[fuel].toLowerCase()} in view: ${fmtP(s[fi])} at ${title(s[NAME])}`);
+  el.title = `Cheapest in view: ${title(s[NAME])}`;
+  if (s !== starStation) {
+    starStation = s;
+    starMarker.setLngLat([s[LON], s[LAT]]);
+    // Replay the little pop each time the star jumps to a new station.
+    el.classList.remove("moved");
+    void el.offsetWidth;
+    el.classList.add("moved");
+  }
+  if (!starMarker._map) starMarker.addTo(map);
 }
 
 function addLayers() {
@@ -530,6 +591,10 @@ function setShowSupermarkets(on) {
 
 map.on("load", () => data && addLayers());
 map.on("zoomend", () => refreshLayers(false));
+map.on("move", () => {
+  if (starFrame) return;
+  starFrame = requestAnimationFrame(() => { starFrame = 0; updateCheapestStar(); });
+});
 
 map.on("click", (e) => {
   if (!data) return;
@@ -544,13 +609,13 @@ for (const l of ["station-dots", "supermarket-icons"]) {
   map.on("mouseleave", l, () => (map.getCanvas().style.cursor = ""));
 }
 
-function showStationPopup(s) {
+function showStationPopup(s, opts = {}) {
   const lines = data.fuelOrder
     .map((f, i) => [f, s[PRICES + i]])
     .filter(([f, p]) => p != null && data.fuels[f])
     .map(([f, p]) => `<div class="pop-row"><span>${FUEL_LABELS[f]} <b>${fmtP(p)}</b></span>${chip(tierOf(p, f))}</div>`)
     .join("");
-  popup = new maplibregl.Popup({ closeButton: false, maxWidth: "270px", offset: 10 })
+  popup = new maplibregl.Popup({ closeButton: false, maxWidth: "270px", offset: 10, ...opts })
     .setLngLat([s[LON], s[LAT]])
     .setHTML(`<div class="pop-title">${escapeHtml(title(s[NAME]))}</div>
       <div class="pop-sub">${escapeHtml(s[POSTCODE])}${s[MOTORWAY] ? " · motorway services, not in the averages" : ""}${s[SUPERMARKET] ? " · 🛒 supermarket" : ""}${s[RFDR] ? " · 🏝️ Rural Fuel Duty Relief area" : ""}</div>${lines}`)
@@ -569,5 +634,6 @@ fetch("data/prices.json", { cache: "no-cache" })
     renderPicker();
     renderLegend();
     if (map.isStyleLoaded()) addLayers();
+    updateCheapestStar();
   })
   .catch((err) => { $("asof").textContent = `Couldn't count the kidneys (${err.message}). Try reloading.`; });

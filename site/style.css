@@ -278,3 +278,24 @@ dialog button {
     padding-bottom: max(18px, env(safe-area-inset-bottom));
   }
 }
+
+/* The star over the cheapest station in view */
+.cheapest-star {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--fun); color: var(--ink);
+  filter: drop-shadow(2px 2px 0 var(--ink));
+}
+.cheapest-star .star {
+  font-size: 30px; line-height: 1; color: #ffd23f;
+  -webkit-text-stroke: 2px var(--ink);
+}
+.cheapest-star .price {
+  margin-top: -3px; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 999px;
+  background: var(--paper); font-weight: 600; font-size: 0.78rem; font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cheapest-star.moved .star { animation: star-pop 0.45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes star-pop { from { transform: scale(0.3) rotate(-40deg); } to { transform: none; } }
+.star-key { color: #ffd23f; -webkit-text-stroke: 1px var(--ink); font-size: 1rem; }
+@media (prefers-reduced-motion: reduce) { .cheapest-star.moved .star { animation: none; } }

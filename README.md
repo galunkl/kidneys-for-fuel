@@ -1,5 +1,7 @@
 # How many kidneys?
 
+**[Try it: galunkl.github.io/kidneys-for-fuel](https://galunkl.github.io/kidneys-for-fuel/)**
+
 How many kidneys do I need to sell for fuel nowadays? More importantly, am I selling more than folk in the next town over?
 
 The UK's only organ-based fuel price index. Each hexagon is coloured by the average price of the filling stations inside it, measured against the quarter marks of every station price in the UK (motorway services left out):
@@ -39,7 +41,7 @@ If the price sources are unreachable, the workflow publishes the snapshot alread
 2. Under **Build and deployment → Source**, choose **GitHub Actions**.
 3. Go to **Actions → Refresh prices and publish → Run workflow**.
 
-The site will be at `https://<owner>.github.io/kidneys-for-fuel/`.
+The site will be at `https://<owner>.github.io/kidneys-for-fuel/` (this one is at [galunkl.github.io/kidneys-for-fuel](https://galunkl.github.io/kidneys-for-fuel/)).
 
 ## Running locally
 

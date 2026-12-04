@@ -153,11 +153,12 @@ function buildHexes(size) {
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const SWAP_SPREAD = 450; // ms for the ripple to reach the corners of the screen
 const SWAP_SHRINK = 140;
-const SWAP_GROW = 300;
+const SWAP_GROW = 260;
 let hexAnim = 0;
 
 const easeInQuad = (t) => t * t;
-const easeOutBack = (t) => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
+// Fast then gentle, ending at exactly full size so neighbours never overlap.
+const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 
 function stopHexAnim() {
   cancelAnimationFrame(hexAnim);
@@ -205,7 +206,7 @@ function animateHexSwap(size, oldFuel) {
         scale = 1 - easeInQuad(Math.max(0, t) / SWAP_SHRINK);
       } else {
         tier = h.to;
-        scale = easeOutBack(Math.min(1, (t - SWAP_SHRINK) / SWAP_GROW));
+        scale = easeOutCubic(Math.min(1, (t - SWAP_SHRINK) / SWAP_GROW));
       }
       if (tier != null && scale > 0.01) features.push(hexFeature(h.q, h.r, size, tier, scale));
     }

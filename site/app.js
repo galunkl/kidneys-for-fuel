@@ -646,7 +646,8 @@ map.on("click", (e) => {
   if (popup) popup.remove();
   const layers = ["station-dots", "supermarket-icons"].filter((l) => map.getLayer(l));
   const hit = map.queryRenderedFeatures(e.point, { layers })[0];
-  if (hit) showStationPopup(data.stations[hit.properties.i]);
+  // A tap on a station just opens its popup; it shouldn't also move the quote.
+  if (hit) return showStationPopup(data.stations[hit.properties.i]);
   quote(e.lngLat);
 });
 for (const l of ["station-dots", "supermarket-icons"]) {

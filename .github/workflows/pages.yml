@@ -2,13 +2,18 @@ name: Refresh prices and publish
 
 on:
   schedule:
-    - cron: "23 5 * * *"   # every day, 05:23 UTC
+    # GitHub's scheduler sometimes delays or drops runs, so try every 4 hours
+    # (01:23, 05:23, 09:23, 13:23, 17:23, 21:23 UTC). The "gate" job below
+    # skips the build unless it has been a while since the last good build,
+    # so the site is still rebuilt about once a day.
+    - cron: "23 1,5,9,13,17,21 * * *"
   workflow_dispatch:        # "Run workflow" button on the Actions tab
   push:
     branches: [main]
 
 permissions:
   contents: read
+  actions: read     # lets the gate job look up earlier runs
   pages: write
   id-token: write
 
@@ -17,7 +22,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Scheduled runs only build if no run of this workflow has successfully
+  # built the site in the last MAX_AGE_HOURS. 20 hours (not 24) keeps the
+  # rebuilds roughly daily: with a slot every 4 hours, the next build always
+  # lands within 24 hours of the last one. Pushes and "Run workflow" always
+  # build. A run whose "report" job failed (stale prices) does not count as
+  # successful, so the next slot tries again.
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          MAX_AGE_HOURS: 20
+        run: |
+          if [ "$EVENT" != "schedule" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          since=$(date -u -d "$MAX_AGE_HOURS hours ago" +%Y-%m-%dT%H:%M:%SZ)
+          # Runs where the gate skipped the build also finish as "success",
+          # so check that the build job itself ran and succeeded.
+          for id in $(gh api -X GET "repos/$REPO/actions/workflows/pages.yml/runs" \
+                        -f status=success -f created=">=$since" -f per_page=100 \
+                        --jq '.workflow_runs[].id'); do
+            built=$(gh api "repos/$REPO/actions/runs/$id/jobs" \
+                      --jq '[.jobs[] | select(.name == "build" and .conclusion == "success")] | length')
+            if [ "$built" -gt 0 ]; then
+              echo "Run $id built the site within the last $MAX_AGE_HOURS hours; skipping."
+              echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          done
+          echo "No successful build since $since; building."
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     outputs:
       problem: ${{ steps.check.outputs.problem }}

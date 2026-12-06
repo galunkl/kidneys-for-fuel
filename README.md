@@ -13,7 +13,7 @@ The UK's only organ-based fuel price index. Each hexagon is coloured by the aver
 | Next 25% | Both kidneys |
 | Dearest 25% | Both kidneys and your firstborn |
 
-On a first visit, a welcome screen explains the joke (in Britain, anything eye-wateringly expensive "costs a kidney", or your firstborn), shows the four bands and today's typical UK prices, and makes clear nobody should actually sell an organ. It shows once per browser; "The small print" has the full details.
+On a first visit, a welcome screen explains the joke (it can feel like you have to sell a kidney to buy fuel nowadays, or your firstborn), shows the four bands and today's typical UK prices, and makes clear nobody should actually sell an organ. It shows once per browser; "The small print" has the full details.
 
 The ⛶ button beside the zoom buttons takes the map back out to the whole UK.
 

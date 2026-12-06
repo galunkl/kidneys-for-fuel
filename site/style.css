@@ -389,7 +389,6 @@ dialog { overflow-y: auto; overscroll-behavior: contain; }
 .splash-logo { display: block; width: 48px; height: 57px; margin: 0 auto 4px; animation: wiggle 3s ease-in-out infinite; }
 .splash h2 { text-align: center; font-size: 1.6rem; margin-bottom: 8px; }
 .splash-lede { font-size: 1rem !important; }
-.splash q { font-style: italic; }
 .splash-tiers { list-style: none; padding: 0; margin: 8px 0; }
 .splash-tiers li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; color: var(--muted); }
 .splash-tiers b { color: var(--ink); font-family: var(--fun); font-weight: 600; }

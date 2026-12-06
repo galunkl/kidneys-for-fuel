@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- edition:start (written by scripts/build-edition.mjs from edition.json) -->
-  <title>How many kidneys? For Fuel</title>
-  <meta name="description" content="The UK's only organ-based fuel price index. Tap the map to see how many kidneys a tank of fuel will cost you.">
+  <title>How many kidneys? For Fuel – UK petrol &amp; diesel price map</title>
+  <meta name="description" content="Map of petrol and diesel prices at every UK filling station, updated daily. Tap anywhere to find the cheapest fuel nearby and see how many kidneys a tank will cost you.">
   <link rel="canonical" href="https://galunkl.github.io/kidneys-for-fuel/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="How many kidneys?">
   <meta property="og:locale" content="en_GB">
   <meta property="og:url" content="https://galunkl.github.io/kidneys-for-fuel/">
-  <meta property="og:title" content="How many kidneys? For Fuel">
-  <meta property="og:description" content="The UK's only organ-based fuel price index. Tap the map to see how many kidneys a tank of fuel will cost you.">
+  <meta property="og:title" content="How many kidneys? For Fuel – UK petrol &amp; diesel price map">
+  <meta property="og:description" content="Map of petrol and diesel prices at every UK filling station, updated daily. Tap anywhere to find the cheapest fuel nearby and see how many kidneys a tank will cost you.">
   <meta property="og:image" content="https://galunkl.github.io/kidneys-for-fuel/share.png?v=2f487db7c5">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="How many kidneys? for Fuel: The UK's only organ-based fuel price index">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="How many kidneys? For Fuel">
-  <meta name="twitter:description" content="The UK's only organ-based fuel price index. Tap the map to see how many kidneys a tank of fuel will cost you.">
+  <meta name="twitter:title" content="How many kidneys? For Fuel – UK petrol &amp; diesel price map">
+  <meta name="twitter:description" content="Map of petrol and diesel prices at every UK filling station, updated daily. Tap anywhere to find the cheapest fuel nearby and see how many kidneys a tank will cost you.">
   <meta name="twitter:image" content="https://galunkl.github.io/kidneys-for-fuel/share.png?v=2f487db7c5">
   <meta name="twitter:image:alt" content="How many kidneys? for Fuel: The UK's only organ-based fuel price index">
   <!-- edition:end -->
@@ -28,11 +28,70 @@
   <meta name="apple-mobile-web-app-title" content="Kidneys?">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#e2566a">
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
   <link rel="preload" href="vendor/fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
+  <!-- ld:start (written by scripts/build-summary.mjs) -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://galunkl.github.io/kidneys-for-fuel/#app","name":"How many kidneys? For Fuel","alternateName":"How many kidneys?","url":"https://galunkl.github.io/kidneys-for-fuel/","description":"Map of petrol and diesel prices at every UK filling station, updated daily. Tap anywhere to find the cheapest fuel nearby and see how many kidneys a tank will cost you.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"en-GB","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"image":"https://galunkl.github.io/kidneys-for-fuel/share.png"},{"@type":"Dataset","@id":"https://galunkl.github.io/kidneys-for-fuel/#prices","name":"UK filling station fuel prices","description":"The latest pump price of unleaded, super unleaded, diesel and other fuels at every UK filling station that reports to the UK Government's Fuel Finder scheme, with national quarter marks for each fuel. Refreshed every day. Prices unchanged for over 30 days are left out.","url":"https://galunkl.github.io/kidneys-for-fuel/","inLanguage":"en-GB","isAccessibleForFree":true,"license":"https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/","creditText":"Contains public sector information licensed under the Open Government Licence v3.0. Data: UK Government Fuel Finder, via fuelpricetoday.co.uk.","isBasedOn":["https://www.gov.uk/guidance/access-fuel-price-data","https://fuelpricetoday.co.uk/data"],"spatialCoverage":{"@type":"Place","name":"United Kingdom"},"temporalCoverage":"2026-11-30","dateModified":"2026-12-03T22:06:58.909Z","variableMeasured":"Pump price in pence a litre","distribution":{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://galunkl.github.io/kidneys-for-fuel/data/prices.json"}}]}</script>
+  <!-- ld:end -->
 </head>
 <body>
+  <!-- Welcome screen, shown on a first visit. It's in the page itself (not
+       built by app.js) so it appears straight away and search engines read it
+       as the page's opening text. The script after it decides whether to show it. -->
+  <dialog id="splash" class="splash" open aria-labelledby="splash-title">
+    <span class="logo splash-logo" aria-hidden="true"></span>
+    <h2 id="splash-title">Kidneys at the ready</h2>
+    <p class="splash-lede">Sometimes it feels like you have to sell a kidney to buy fuel nowadays. Well, now you can find out exactly how many. And, if you're unlucky, your firstborn too.</p>
+    <p>This is a map of petrol and diesel prices at every filling station in the UK, updated every day. Tap anywhere for a quote: what a tank costs there, the cheapest station nearby, and how many organs it'll take. Every area is ranked against the whole country:</p>
+    <ul class="splash-tiers">
+      <li><span class="sw" style="background:#1a9641"></span><b>No kidneys</b> the cheapest 25%</li>
+      <li><span class="sw" style="background:#a6d96a"></span><b>One kidney</b> the next 25%</li>
+      <li><span class="sw" style="background:#fdae61"></span><b>Both kidneys</b> the next 25%</li>
+      <li><span class="sw" style="background:#d7191c"></span><b>Both kidneys + your firstborn</b> the dearest 25%</li>
+    </ul>
+    <div class="today">
+      <!-- prices:start (written by scripts/build-summary.mjs from site/data/prices.json) -->
+      <p class="today-head">Typical UK prices a litre, 30 November 2026:</p>
+      <ul class="today-list">
+        <li><span>Unleaded</span> <b>155.9p</b></li>
+        <li><span>Super unleaded</span> <b>175.9p</b></li>
+        <li><span>Diesel</span> <b>188.9p</b></li>
+        <li><span>Premium diesel</span> <b>209.9p</b></li>
+      </ul>
+      <p class="today-note">The middle price (half of stations charge more) across 7,769 filling stations, motorway services left out.</p>
+      <!-- prices:end -->
+    </div>
+    <noscript><p>The map needs JavaScript, so switch it on to get a quote.</p></noscript>
+    <form method="dialog" class="splash-actions">
+      <p class="splash-joke"><b>It's a joke.</b> Please don't sell your organs. It's illegal in the UK, and you need at least one for the drive home.</p>
+      <button autofocus>Show me the map</button>
+      <a href="#" id="splash-more">Read the small print</a>
+    </form>
+  </dialog>
+  <script>
+    // Show the welcome screen once per browser. Search engines (which keep no
+    // storage) and anyone without JavaScript always see it.
+    (function () {
+      var d = document.getElementById("splash"), seen = false;
+      if (!d.showModal) { d.remove(); return; }
+      try { seen = localStorage.getItem("kidneys-splash") === "1"; } catch (e) {}
+      d.close();
+      if (seen) return;
+      d.showModal();
+      d.scrollTop = 0; // focusing the button scrolls to the bottom; start at the top
+      d.addEventListener("close", function () {
+        try { localStorage.setItem("kidneys-splash", "1"); } catch (e) {}
+      });
+      document.getElementById("splash-more").addEventListener("click", function (e) {
+        e.preventDefault();
+        d.close();
+        document.getElementById("about").showModal();
+      });
+    })();
+  </script>
+
   <div id="map" aria-label="Map of UK fuel prices"></div>
 
   <header class="card" id="controls">

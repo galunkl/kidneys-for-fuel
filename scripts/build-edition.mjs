@@ -7,7 +7,9 @@
 // The page is written in place, so it needs no script to show its branding,
 // and link previews (WhatsApp, Slack, iMessage...) get the real title,
 // description and picture. It also writes site/manifest.webmanifest, which
-// names the app when it is installed on Android or added to a Home Screen. Rendering the image needs Playwright; with
+// names the app when it is installed on Android or added to a Home Screen.
+// Finally it runs scripts/build-summary.mjs, whose structured data uses the
+// edition's name and address. Rendering the image needs Playwright; with
 // --no-image only the page is updated.
 
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -33,6 +35,12 @@ for (const k of ["tag", "colour", "tagline", "description", "url"]) {
 if (!/^#[0-9a-f]{3,8}$/i.test(ed.colour)) throw new Error(`edition.json: "colour" should look like #fdae61`);
 const url = ed.url.endsWith("/") ? ed.url : ed.url + "/";
 const title = `${NAME} ${ed.tag[0].toUpperCase()}${ed.tag.slice(1)}`;
+// Search results and link previews can carry a longer title that says what
+// the page is in the words people search for; the app keeps the short name.
+if (ed.searchTitle !== undefined && (typeof ed.searchTitle !== "string" || !ed.searchTitle.trim())) {
+  throw new Error(`edition.json: "searchTitle" should be some text, or left out`);
+}
+const pageTitle = ed.searchTitle ?? title;
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -127,21 +135,21 @@ const kept = !upToDate && process.argv.includes("--no-image") && oldPage.match(/
 const image = `${url}share.png?v=${kept ? kept[1] : version}`;
 const alt = `${NAME} ${ed.tag}: ${ed.tagline}`;
 const head = `<!-- edition:start (written by scripts/build-edition.mjs from edition.json) -->
-  <title>${esc(title)}</title>
+  <title>${esc(pageTitle)}</title>
   <meta name="description" content="${esc(ed.description)}">
   <link rel="canonical" href="${esc(url)}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="${esc(NAME)}">
   <meta property="og:locale" content="en_GB">
   <meta property="og:url" content="${esc(url)}">
-  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:title" content="${esc(pageTitle)}">
   <meta property="og:description" content="${esc(ed.description)}">
   <meta property="og:image" content="${esc(image)}">
   <meta property="og:image:width" content="${W}">
   <meta property="og:image:height" content="${H}">
   <meta property="og:image:alt" content="${esc(alt)}">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${esc(title)}">
+  <meta name="twitter:title" content="${esc(pageTitle)}">
   <meta name="twitter:description" content="${esc(ed.description)}">
   <meta name="twitter:image" content="${esc(image)}">
   <meta name="twitter:image:alt" content="${esc(alt)}">
@@ -191,3 +199,7 @@ if (existsSync(MANIFEST) && readFileSync(MANIFEST, "utf8") === manifest) {
   writeFileSync(MANIFEST, manifest);
   console.log("Wrote site/manifest.webmanifest");
 }
+
+// ---------- prices and structured data ----------
+
+await import("./build-summary.mjs");

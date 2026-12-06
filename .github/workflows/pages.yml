@@ -79,6 +79,11 @@ jobs:
         continue-on-error: true
         run: node scripts/build-data.mjs
 
+      - name: Write today's prices into the page
+        # Plain-text prices and structured data in index.html, for search
+        # engines. Runs on the committed snapshot too if the fetch failed.
+        run: node scripts/build-summary.mjs
+
       - name: Check the prices are fresh
         id: check
         # fuelpricetoday.co.uk refreshes every 3 hours, so prices more than

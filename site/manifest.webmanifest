@@ -1,7 +1,7 @@
 {
   "name": "How many kidneys? For Fuel",
   "short_name": "Kidneys?",
-  "description": "The UK's only organ-based fuel price index. Tap the map to see how many kidneys a tank of fuel will cost you.",
+  "description": "Map of petrol and diesel prices at every UK filling station, updated daily. Tap anywhere to find the cheapest fuel nearby and see how many kidneys a tank will cost you.",
   "lang": "en-GB",
   "start_url": "./",
   "scope": "./",

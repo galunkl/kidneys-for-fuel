@@ -13,6 +13,8 @@ The UK's only organ-based fuel price index. Each hexagon is coloured by the aver
 | Next 25% | Both kidneys |
 | Dearest 25% | Both kidneys and your firstborn |
 
+On a first visit, a welcome screen explains the joke (in Britain, anything eye-wateringly expensive "costs a kidney", or your firstborn), shows the four bands and today's typical UK prices, and makes clear nobody should actually sell an organ. It shows once per browser; "The small print" has the full details.
+
 The ⛶ button beside the zoom buttons takes the map back out to the whole UK.
 
 Tap anywhere on the map for a quote: the average price of each fuel within 5 km (widening to 10, then 25 km when fewer than 3 stations are found, which the quote says; the area is drawn on the map as a dashed circle), its kidney count, what a 55-litre tank costs, and the cheapest station nearby.
@@ -33,7 +35,8 @@ Lots of stations charge exactly the same price, so the four bands are never exac
 
 - `scripts/build-data.mjs` downloads the latest prices and writes `site/data/prices.json`: one row per station, plus national quartiles for each fuel. It has no dependencies and needs Node 20 or later.
 - `site/` is a static page using [MapLibre GL JS](https://maplibre.org) (BSD-3) and the [Fredoka](https://github.com/hafontia-zz/Fredoka) font (SIL OFL), both bundled in `site/vendor/`, on an [OpenFreeMap](https://openfreemap.org) basemap. None of them needs an API key.
-- `.github/workflows/pages.yml` refreshes the prices and publishes `site/` to GitHub Pages. It runs every day at 05:23 UTC, on every push to `main`, and whenever you press **Run workflow** on the Actions tab.
+- `scripts/build-summary.mjs` writes today's typical UK prices (the medians) into the welcome screen in `site/index.html`, along with structured data (JSON-LD) describing the site and its dataset. Search engines can then read the prices without running the map.
+- `.github/workflows/pages.yml` refreshes the prices, runs `build-summary.mjs`, and publishes `site/` to GitHub Pages. It tries every 4 hours and rebuilds about once a day (skipping a slot if a build succeeded in the last 20 hours), and also on every push to `main`, and whenever you press **Run workflow** on the Actions tab.
 
 If the price sources are unreachable, the workflow publishes the snapshot already committed in `site/data/prices.json`, and the page's "Prices as of" date shows its age. The run is then marked as failed, as it is when the prices it got are more than 2 days old, so GitHub emails you (see **Settings → Notifications → Actions** on GitHub).
 
@@ -43,10 +46,11 @@ This is the **for Fuel** edition. The "for Fuel" sticker beside the title is kep
 
 | Field | What it sets |
 |---|---|
-| `tag` | The sticker beside the title. The browser tab title is built from it ("How many kidneys? For Fuel"). |
+| `tag` | The sticker beside the title. The app's name is built from it ("How many kidneys? For Fuel"). |
+| `searchTitle` | Optional. The browser tab title, and the title in search results and link previews. Say what the page is in the words people search for ("UK petrol & diesel price map"). Left out, the app's name is used. |
 | `colour` | The sticker's colour. |
 | `tagline` | The line under the title. |
-| `description` | What search engines and link previews show under the title. |
+| `description` | What search engines and link previews show under the title. Use the words people search for (petrol, diesel, cheapest). |
 | `url` | Where the site lives, for link previews. |
 
 Then run this and commit what it changes:
@@ -55,9 +59,9 @@ Then run this and commit what it changes:
 node scripts/build-edition.mjs
 ```
 
-It writes the edition into `site/index.html` (title, description, link-preview tags, sticker and tagline), so the page needs no script to show them, and into `site/manifest.webmanifest`, which names the installed app. It also renders `site/share.png`, the 1200×630 picture that WhatsApp, Slack, iMessage and the like show when someone shares the link. That part needs [Playwright](https://playwright.dev); `--no-image` updates only the page. The picture's address carries a version, so apps that cache link previews pick up a new one when the edition changes.
+It writes the edition into `site/index.html` (title, description, link-preview tags, sticker and tagline, and then runs `scripts/build-summary.mjs` for the structured data), so the page needs no script to show them, and into `site/manifest.webmanifest`, which names the installed app. It also renders `site/share.png`, the 1200×630 picture that WhatsApp, Slack, iMessage and the like show when someone shares the link. That part needs [Playwright](https://playwright.dev); `--no-image` updates only the page. The picture's address carries a version, so apps that cache link previews pick up a new one when the edition changes.
 
-The small print and the quotes are still about fuel, so a sister site rewrites those as well.
+The welcome screen, the small print and the quotes are still about fuel, so a sister site rewrites those as well.
 
 ## Home Screen icons
 

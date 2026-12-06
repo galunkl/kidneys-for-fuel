@@ -382,3 +382,40 @@ dialog button {
 @keyframes star-pop { from { transform: scale(0.3) rotate(-40deg); } to { transform: none; } }
 .star-key { color: #ffd23f; -webkit-text-stroke: 1px var(--ink); font-size: 1rem; }
 @media (prefers-reduced-motion: reduce) { .cheapest-star.moved .star { animation: none; } }
+
+/* ---------- welcome screen ---------- */
+dialog { overflow-y: auto; overscroll-behavior: contain; }
+.splash { text-align: left; }
+.splash-logo { display: block; width: 48px; height: 57px; margin: 0 auto 4px; animation: wiggle 3s ease-in-out infinite; }
+.splash h2 { text-align: center; font-size: 1.6rem; margin-bottom: 8px; }
+.splash-lede { font-size: 1rem !important; }
+.splash q { font-style: italic; }
+.splash-tiers { list-style: none; padding: 0; margin: 8px 0; }
+.splash-tiers li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; color: var(--muted); }
+.splash-tiers b { color: var(--ink); font-family: var(--fun); font-weight: 600; }
+.splash-tiers .sw { width: 16px; height: 16px; border-radius: 5px; border: 2px solid var(--ink); flex: none; }
+.today { background: var(--receipt); border: 2px dashed #cfc4c0; border-radius: 12px; padding: 4px 14px; margin: 12px 0; }
+.today-head { font-family: var(--fun); font-weight: 600; margin: 8px 0 4px; }
+.today-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 18px; }
+.today-list li { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+.today-list b { font-variant-numeric: tabular-nums; }
+.today-note { font-size: 0.78rem !important; color: var(--muted); margin: 6px 0 8px; }
+.splash { max-width: min(600px, 92vw); max-height: 92dvh; padding-bottom: 0; }
+/* The button stays in view while the rest scrolls on short screens. */
+.splash-actions {
+  position: sticky; bottom: 0; background: var(--paper);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin-top: 10px; padding: 10px 0 14px; border-top: 2px solid #e4dccd;
+}
+.splash-joke { flex-basis: 100%; margin: 0 0 2px; }
+.splash-actions a { color: var(--kidney-dark); font-size: 0.9rem; }
+@media (max-width: 760px) {
+  .splash { padding: 16px 18px 0; }
+  .splash-logo { width: 40px; height: 47px; margin-bottom: 2px; }
+  .splash h2 { font-size: 1.35rem; margin-bottom: 6px; }
+  .splash p, .splash li { font-size: 0.86rem; line-height: 1.4; }
+  .splash-lede { font-size: 0.94rem !important; }
+  .splash-tiers li { margin: 2px 0; }
+  .today-list { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; } }
